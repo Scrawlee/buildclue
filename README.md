@@ -80,6 +80,23 @@ import { createDetector } from 'sitescout/core';
 const { detect } = await createDetector(module);
 ```
 
+## Python
+
+```sh
+pip install sitescout
+```
+
+```python
+import sitescout
+
+site = sitescout.detect_directory("./my-project")
+site.framework.id   # 'astro'
+site.build_command  # 'npm run build'
+site.output_dir     # 'dist'
+```
+
+`detect(files, paths=...)` and `files_to_read(paths)` work without a disk. It is a compiled extension, typed, for Python 3.10 and later; the GIL is released during a detection.
+
 ## Rust
 
 ```sh
@@ -151,6 +168,7 @@ A wrong answer is a bug: open an issue with the output of `sitescout --json` and
 ```sh
 cargo test                                        # the detection
 (cd npm && npm run build && npm test)
+pip install ./python pytest && pytest --import-mode=importlib python/tests
 ```
 
 `fixtures/cases.json` holds answers that every language must give. After a change that is meant to alter them: `UPDATE_FIXTURES=1 cargo test`.

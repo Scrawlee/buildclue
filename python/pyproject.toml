@@ -1,0 +1,22 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "sitescout"
+description = "Finds how to build a web project: framework, install and build commands, output folder, Node version"
+readme = "../README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["detect", "framework", "build", "static-site", "hosting", "deploy", "monorepo"]
+classifiers = ["Programming Language :: Python :: 3", "Programming Language :: Rust", "Typing :: Typed"]
+dynamic = ["version"]
+
+[project.scripts]
+sitescout = "sitescout.__main__:main"
+
+[tool.maturin]
+manifest-path = "../crates/sitescout-python/Cargo.toml"
+module-name = "sitescout._core"
+python-source = "."
