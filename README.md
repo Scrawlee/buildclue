@@ -1,0 +1,114 @@
+# sitescout
+
+Give it a repository, it tells you how to build, run and test the site inside: which folder, which framework, which commands, where the result lands, which Node version.
+
+```console
+$ sitescout ~/code/acme
+Vite
+  folder   .
+  install  corepack enable && pnpm install --frozen-lockfile
+  build    pnpm --filter @acme/web... run build
+  output   apps/web/dist
+  node     24
+  dev      cd apps/web && pnpm run dev  (http://localhost:5173/)
+  test     cd apps/web && pnpm run test  (Vitest)
+  env      VITE_API_KEY
+```
+
+It only reads files: nothing is installed or executed. It is a [Rust](#rust) crate, and there is a [command](#any-other-language) for everything else.
+
+## What it does
+
+- **Finds the project.** In a monorepo, an app is preferred to the library, its tests and its examples. `--all` lists every site.
+- **Reads the real settings.** `outDir` in `vite.config.ts`, `outputPath` in `angular.json`, `--out-dir` in the build script, even through `path.resolve(__dirname, ...)` or a script that calls another. A value computed by code is reported, not invented.
+- **Knows the package manager.** npm, pnpm, Yarn (1 and later) and Bun, workspaces, Turborepo, Nx, and the old lockfiles that the latest pnpm refuses.
+- **Picks a Node version** that suits `.nvmrc`, `engines`, `mise.toml`, Volta and every locked dependency.
+- **Trusts your hosting file.** `netlify.toml`, `vercel.json`, `wrangler.toml` and `firebase.json` win over guesses, then the folder a GitHub Pages workflow deploys.
+- **Warns, and says what to change**, when a framework would render on a server: the file, the setting, the package to add. Also when the site has no `index.html` or a tool is missing.
+- **Starts and tests it.** The development server with its address, and each test suite with a command that runs once and ends.
+- **Lists what to fill in**: the variables of `.env.example`, by name. A real `.env` is never read.
+- **Shows its sources**: the file each value was read in.
+
+## Who it is for
+
+- **A developer** who opens an unknown repository: what to install, what to start, at which address, which variables are missing.
+- **A tester**: the unit and end-to-end suites, what they need first, and a server to try the site by hand.
+- **A host of static sites**: the build, its result, and a message its author can act on when the project is not ready.
+
+It does not plan servers or containers.
+
+## Rust
+
+```sh
+cargo add sitescout --no-default-features --features fs
+```
+
+```rust
+use sitescout::{Options, Tree, detect};
+
+let tree = Tree::read_dir("./my-project")?;
+if let Some(site) = detect(&tree, &Options::default()) {
+    println!("{:?} -> {:?}", site.build_command, site.output_dir);
+}
+```
+
+`Tree::from_paths`, `files_to_read` and `insert` do the same without a disk.
+
+## Any other language
+
+`sitescout --json <folder>` prints the result as one object, and exits with 1 when there is no site.
+
+## The result
+
+The names are those of the JSON; Rust writes `project_dir`.
+
+| Field | |
+|---|---|
+| `framework` | `id` for code, `name` for people |
+| `projectDir` | Folder of the project's own files |
+| `rootDir` | Folder to run the commands in (the workspace root in a monorepo) |
+| `installCommand`, `buildCommand` | For `sh`. Both `null`: the files are the site |
+| `outputDir` | Where the site lands, relative to `rootDir` |
+| `basePath` | The site expects to be under this path, such as `/docs/` |
+| `packageManager` | `name` and `version` |
+| `nodeVersion` | A major |
+| `tools` | What the commands need: `node`, `python`, `hugo`... |
+| `dev` | `command` starts the development server, `url` is its address when known |
+| `tests` | One per suite: `id`, `name`, `kind` (`unit` or `end-to-end`), `command`, `setupCommand` |
+| `env` | `name`, `file`, and `hasExample`: without an example value, it has to be filled in |
+| `hostingFile` | The hosting file some values come from |
+| `sources` | The file each value was read in, by field. What is missing is the usual value of the framework |
+| `confidence` | `high`, `medium` or `low` |
+| `warnings` | `code` for code, `message` for people, `fix` with the `command`, `file` and `code` that solve it |
+
+## Options
+
+| Option | |
+|---|---|
+| `root` | Look at this folder only |
+| `nodeVersions` | Node majors your machine has, preferred first. Default: 24, 26, 22, 20, 18 |
+| `tools` | Tools your machine has. A project that needs another one gets a warning; without Bun, npm is used |
+
+## Running the commands
+
+The commands come from the project: its scripts and hosting files are code its author wrote. sitescout quotes the names and folders it adds, but running the result is running that project. Do it in a sandbox.
+
+## What it recognises
+
+**Node:** Analog, Angular, Astro, Create React App, Docusaurus, Eleventy, Ember, esbuild, Expo, Farm, Gatsby, Hexo, HonKit, Next.js, Nuxt, Parcel, Preact CLI, Quasar, Qwik City, React Router, Remix, Rsbuild, Rspack, Rspress, Slidev, SolidStart, Stencil, Storybook, SvelteKit, TanStack Start, Vike, Vite, VitePress, Vue CLI, VuePress, Waku, webpack
+
+**Others:** Blazor WebAssembly, Dioxus, Elm, Flutter, Hugo, Jekyll, Jupyter Book, Lume, mdBook, MkDocs, Pelican, Quarto, Sphinx, Trunk, Zensical, Zola, plain files, and the web exports of Godot and Unity
+
+The output folder was checked on real builds (Node 22, December 2026) for Analog, Angular, Astro, Docusaurus, Eleventy, Gatsby, Hexo, Next.js, Nuxt, Qwik City, React Router, Rsbuild, Rspack, Rspress, Slidev, SolidStart, Stencil, SvelteKit, TanStack Start, Vike, Vite, VitePress, Waku, Hugo, MkDocs, Sphinx and Zensical. The others follow their documentation.
+
+## Contributing
+
+A wrong answer is a bug: open an issue with the output of `sitescout --json` and the config files involved. A framework is usually one line in `crates/sitescout/src/node/frameworks.rs` and one test.
+
+```sh
+cargo test                                        # the detection
+```
+
+## License
+
+MIT

@@ -10,8 +10,15 @@ keywords = ["detect", "framework", "build", "static-site", "hosting"]
 categories = ["development-tools::build-utils", "web-programming"]
 
 [features]
+default = ["cli"]
 # `Tree::read_dir`: reads a project from the disk.
 fs = []
+# The `sitescout` command.
+cli = ["fs"]
+
+[[bin]]
+name = "sitescout"
+required-features = ["cli"]
 
 [dependencies]
 nodejs-semver = "8.0.1"
