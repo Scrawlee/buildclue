@@ -4,6 +4,9 @@
 //! functions take it over and return the address and length of their answer,
 //! packed in one integer, to be given back to `free`.
 
+// Elsewhere, its `free` would replace the one of the system.
+#![cfg(target_arch = "wasm32")]
+
 #[unsafe(no_mangle)]
 pub extern "C" fn alloc(len: usize) -> *mut u8 {
     Box::into_raw(vec![0u8; len].into_boxed_slice()).cast()
