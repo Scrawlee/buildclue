@@ -102,8 +102,8 @@ It knows the usual failures of npm, pnpm, Yarn, Bun, pip, Bundler, TypeScript an
 
 ## Who it is for
 
-- **A developer** who opens an unknown repository: what to install, what to start, at which address, which variables are missing.
-- **A tester**: the unit and end-to-end suites, what they need first, and a server to try the site by hand. Then, what is broken in the built site, or why the build failed.
+- **A tester** who opens a project they did not write: what to install, what to start, at which address, and what is missing on their machine.
+- **A developer** working on their own: the command of each test suite, what is broken in the built site before it goes online, and why a build failed.
 - **A host of static sites**: the build, its result, the redirects and headers to follow, and a message its author can act on when the project is not ready or its build fails.
 
 It does not plan servers or containers.
