@@ -9,17 +9,24 @@ import sys
 from collections.abc import Sized
 from dataclasses import asdict
 from importlib.metadata import version
+from pathlib import Path
 
-from . import Detection, check_directory, detect_all_in_directory, detect_directory
+from . import Cause, Detection, Finding, check_directory, detect_all_in_directory, detect_directory, diagnose_directory, explain
 
 
 def main() -> int:
     if sys.argv[1:2] == ["check"]:
         return _check(sys.argv[2:])
+    if sys.argv[1:2] == ["explain"]:
+        return _explain(sys.argv[2:])
+    if sys.argv[1:2] == ["doctor"]:
+        return _doctor(sys.argv[2:])
     parser = argparse.ArgumentParser(
         prog="sitescout",
         description="Finds how to build a web project. Nothing is executed.",
         epilog="`sitescout check` looks at a built site before it is published (see `sitescout check --help`). "
+        "`sitescout explain` says why a build failed, from its output. "
+        "`sitescout doctor` compares this machine with what the project needs. "
         "Exits with 1 when no site is found.",
     )
     parser.add_argument("folder", nargs="?", default=".")
@@ -81,6 +88,64 @@ def _check(arguments: list[str]) -> int:
     return 1 if errors else 0
 
 
+def _explain(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="sitescout explain",
+        description="Reads the output of a build that failed, and says why.",
+        epilog="Exits with 1 when it finds no error.",
+    )
+    parser.add_argument("file", nargs="?", default="-", help="default: what is piped in")
+    parser.add_argument("--json", action="store_true", help="print JSON")
+    args = parser.parse_args(arguments)
+    try:
+        output = sys.stdin.buffer.read() if args.file == "-" else Path(args.file).read_bytes()
+    except OSError as error:
+        parser.error(str(error))
+    causes = explain(output.decode("utf-8", "replace"))
+    if args.json:
+        print(json.dumps([_json(c) for c in causes], indent=2, ensure_ascii=False))
+    elif not causes:
+        print("No error found.")
+    else:
+        for c in causes:
+            print(f"{'error':<9}{c.message}")
+            if c.file is not None:
+                print(f"{'':9}{c.file}{'' if c.line is None else f':{c.line}'}")
+            if c.fix and c.fix.command:
+                print(f"{'fix':<9}{c.fix.command}")
+            print(f"{f'line {c.log_line}':<9}{c.excerpt}")
+    return 0 if causes else 1
+
+
+def _doctor(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="sitescout doctor",
+        description="Compares this machine with what the project needs to run: tools and their versions, "
+        "dependencies, environment variables, services, ports. It only runs commands that print a version.",
+        epilog="Exits with 1 when there is an error.",
+    )
+    parser.add_argument("folder", nargs="?", default=".")
+    parser.add_argument("--json", action="store_true", help="print JSON")
+    args = parser.parse_args(arguments)
+    try:
+        findings = diagnose_directory(args.folder)
+    except OSError as error:
+        parser.error(str(error))
+    if args.json:
+        shown = None if findings is None else [_json(f) for f in findings]
+        print(json.dumps(shown, indent=2, ensure_ascii=False))
+    elif findings is None:
+        print("No site found.")
+    else:
+        for f in findings:
+            print(f"{f.severity:<9}{f.message}")
+            if f.fix and f.fix.command:
+                print(f"{'fix':<9}{f.fix.command}")
+        if not findings:
+            print("This machine has what the project needs.")
+    return 1 if findings is None or any(f.severity == "error" for f in findings) else 0
+
+
 def _said(count: int, what: str) -> str:
     return f"{count} {what}{'' if count == 1 else 's'}"
 
@@ -89,7 +154,7 @@ def _majors(text: str) -> list[int]:
     return [int(v) for v in text.split(",")]
 
 
-def _json(site: Detection) -> dict[str, object]:
+def _json(answer: Detection | Cause | Finding) -> dict[str, object]:
     """The names every language's command prints."""
 
     def camel(name: str) -> str:
@@ -104,7 +169,7 @@ def _json(site: Detection) -> dict[str, object]:
             return [renamed(v) for v in value]
         return value
 
-    return {camel(k): renamed(v) for k, v in asdict(site).items()}
+    return {camel(k): renamed(v) for k, v in asdict(answer).items()}
 
 
 def _count(*lists: tuple[Sized, str]) -> str | None:

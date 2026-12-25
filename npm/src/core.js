@@ -3,6 +3,13 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+const machineInput = ({ paths = [], variables = [], ports = [], ...machine }) => ({
+	...machine,
+	paths: [...paths],
+	variables: [...variables],
+	ports: [...ports],
+});
+
 /** @param {WebAssembly.Module} module */
 export async function createDetector(module) {
 	const { exports } = await WebAssembly.instantiate(module, {});
@@ -21,10 +28,11 @@ export async function createDetector(module) {
 		return answer.ok;
 	}
 
-	const input = (files, { paths = [], ...options } = {}) => ({
+	const input = (files, { paths = [], machine, ...options } = {}) => ({
 		files: files instanceof Map ? Object.fromEntries(files) : files,
 		paths: [...paths],
 		options,
+		...(machine && { machine }),
 	});
 
 	return {
@@ -32,6 +40,10 @@ export async function createDetector(module) {
 		detectAll: (files, options) => call('detect_all', input(files, options)),
 		check: (files, options) => call('check', input(files, options)),
 		filesToCheck: (paths) => call('files_to_check', input({}, { paths })),
+		needs: (files, options) => call('needs', input(files, options)),
+		diagnose: (files, machine, options) =>
+			call('diagnose', input(files, { ...options, machine: machineInput(machine) })),
+		explain: (output) => call('explain', { output }),
 		filesToRead: (paths, options) => call('files_to_read', input({}, { ...options, paths })),
 	};
 }

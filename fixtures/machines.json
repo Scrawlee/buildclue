@@ -1,0 +1,394 @@
+[
+  {
+    "expected": [],
+    "files": {
+      "package-lock.json": "{}",
+      "package.json": "{\"scripts\": {\"build\": \"vite build\", \"dev\": \"vite\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}}"
+    },
+    "machine": {
+      "paths": [
+        "node_modules"
+      ],
+      "versions": {
+        "node": "v24.11.0\n"
+      }
+    },
+    "name": "ready",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "code": "tool_missing",
+        "fix": null,
+        "message": "Node is not installed. The project runs on Node 24.",
+        "names": [
+          "node"
+        ],
+        "severity": "error"
+      },
+      {
+        "code": "not_installed",
+        "fix": {
+          "code": null,
+          "command": "npm ci",
+          "file": null
+        },
+        "message": "The dependencies are not installed.",
+        "names": [],
+        "severity": "error"
+      },
+      {
+        "code": "service_down",
+        "fix": {
+          "code": null,
+          "command": "docker compose up -d db",
+          "file": null
+        },
+        "message": "Nothing answers on port 5432, where db should be.",
+        "names": [
+          "db"
+        ],
+        "severity": "error"
+      },
+      {
+        "code": "tool_missing",
+        "fix": null,
+        "message": "Docker is not installed. The project uses it for its services.",
+        "names": [
+          "docker"
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "env_missing",
+        "fix": {
+          "code": null,
+          "command": "cp .env.example .env",
+          "file": null
+        },
+        "message": "DATABASE_URL, API_KEY have no value: set them in .env.",
+        "names": [
+          "DATABASE_URL",
+          "API_KEY"
+        ],
+        "severity": "warning"
+      }
+    ],
+    "files": {
+      ".env.example": "DATABASE_URL=\nAPI_KEY=\nMODE=dev\n",
+      "compose.yaml": "services:\n  db:\n    image: postgres:18\n    ports: ['5432:5432']\n",
+      "package-lock.json": "{}",
+      "package.json": "{\"scripts\": {\"build\": \"vite build\", \"dev\": \"vite\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}}"
+    },
+    "machine": {},
+    "name": "an empty machine",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "code": "tool_missing",
+        "fix": {
+          "code": null,
+          "command": "npm install -g pnpm@10",
+          "file": null
+        },
+        "message": "pnpm is not installed, and the project uses it.",
+        "names": [
+          "pnpm"
+        ],
+        "severity": "error"
+      }
+    ],
+    "files": {
+      "package.json": "{\"scripts\": {\"build\": \"vite build\", \"dev\": \"vite\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}, \"packageManager\": \"pnpm@10.4.0\"}",
+      "pnpm-lock.yaml": "lockfileVersion: '9.0'"
+    },
+    "machine": {
+      "paths": [
+        "node_modules"
+      ],
+      "versions": {
+        "node": "v24.11.0\n"
+      }
+    },
+    "name": "a pnpm project without pnpm",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "code": "wrong_version",
+        "fix": {
+          "code": null,
+          "command": "npm install -g pnpm@10",
+          "file": null
+        },
+        "message": "The project uses pnpm 10, and this is pnpm 8.",
+        "names": [
+          "pnpm"
+        ],
+        "severity": "warning"
+      }
+    ],
+    "files": {
+      "package.json": "{\"scripts\": {\"build\": \"vite build\", \"dev\": \"vite\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}, \"packageManager\": \"pnpm@10.4.0\"}",
+      "pnpm-lock.yaml": "lockfileVersion: '9.0'"
+    },
+    "machine": {
+      "paths": [
+        "node_modules"
+      ],
+      "versions": {
+        "node": "v24.11.0\n",
+        "pnpm": "8.15.9\n"
+      }
+    },
+    "name": "an old pnpm",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "code": "wrong_version",
+        "fix": {
+          "code": null,
+          "command": "npm install -g corepack && corepack enable",
+          "file": null
+        },
+        "message": "The project uses yarn 4, and this is yarn 1.",
+        "names": [
+          "yarn"
+        ],
+        "severity": "warning"
+      }
+    ],
+    "files": {
+      "package.json": "{\"scripts\": {\"build\": \"vite build\", \"dev\": \"vite\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}, \"packageManager\": \"yarn@4.9.1\"}",
+      "yarn.lock": ""
+    },
+    "machine": {
+      "paths": [
+        ".pnp.cjs"
+      ],
+      "versions": {
+        "node": "v26.1.0",
+        "yarn": "1.22.22"
+      }
+    },
+    "name": "Yarn 1 for a Yarn 4 project",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "code": "wrong_version",
+        "fix": null,
+        "message": "package.json asks for Node >=24.5, and this is Node 24.1.0.",
+        "names": [
+          "node"
+        ],
+        "severity": "error"
+      }
+    ],
+    "files": {
+      "package-lock.json": "{}",
+      "package.json": "{\"scripts\": {\"build\": \"vite build\", \"dev\": \"vite\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}, \"engines\": {\"node\": \">=24.5\"}}"
+    },
+    "machine": {
+      "paths": [
+        "node_modules"
+      ],
+      "versions": {
+        "node": "v24.1.0"
+      }
+    },
+    "name": "a Node the project refuses",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "code": "wrong_version",
+        "fix": null,
+        "message": ".nvmrc asks for Node 22, and this is Node 24.11.0.",
+        "names": [
+          "node"
+        ],
+        "severity": "warning"
+      }
+    ],
+    "files": {
+      ".nvmrc": "22",
+      "package-lock.json": "{}",
+      "package.json": "{\"scripts\": {\"build\": \"vite build\", \"dev\": \"vite\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}}"
+    },
+    "machine": {
+      "paths": [
+        "node_modules"
+      ],
+      "versions": {
+        "node": "v24.11.0\n"
+      }
+    },
+    "name": "a Node of another major than the pin",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "code": "tool_broken",
+        "fix": null,
+        "message": "Node is installed, but does not start in this folder.",
+        "names": [
+          "node"
+        ],
+        "severity": "error"
+      }
+    ],
+    "files": {
+      "package-lock.json": "{}",
+      "package.json": "{\"scripts\": {\"build\": \"vite build\", \"dev\": \"vite\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}}"
+    },
+    "machine": {
+      "paths": [
+        "node_modules"
+      ],
+      "versions": {
+        "node": ""
+      }
+    },
+    "name": "a Node that does not start",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "code": "service_down",
+        "fix": {
+          "code": null,
+          "command": "docker compose up -d db",
+          "file": null
+        },
+        "message": "Nothing answers on port 5432, where db should be.",
+        "names": [
+          "db"
+        ],
+        "severity": "error"
+      },
+      {
+        "code": "env_missing",
+        "fix": null,
+        "message": "API_KEY has no value: set it in .env.",
+        "names": [
+          "API_KEY"
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "port_busy",
+        "fix": null,
+        "message": "Something already answers on port 5173, the one of the development server: it may be running already.",
+        "names": [
+          "5173"
+        ],
+        "severity": "warning"
+      }
+    ],
+    "files": {
+      ".env.example": "DATABASE_URL=\nAPI_KEY=\nMODE=dev\n",
+      "compose.yaml": "services:\n  db:\n    image: postgres:18\n    ports: ['5432:5432']\n",
+      "package-lock.json": "{}",
+      "package.json": "{\"scripts\": {\"build\": \"vite build\", \"dev\": \"vite\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}}"
+    },
+    "machine": {
+      "envFiles": {
+        ".env": "DATABASE_URL='x'\nAPI_KEY=\n"
+      },
+      "paths": [
+        "node_modules"
+      ],
+      "ports": [
+        5173
+      ],
+      "versions": {
+        "docker": "Docker version 29.1.0",
+        "node": "v24.11.0\n"
+      }
+    },
+    "name": "variables, services and a busy port",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [],
+    "files": {
+      ".env.example": "DATABASE_URL=\nAPI_KEY=\nMODE=dev\n",
+      "compose.yaml": "services:\n  db:\n    image: postgres:18\n    ports: ['5432:5432']\n",
+      "package-lock.json": "{}",
+      "package.json": "{\"scripts\": {\"build\": \"vite build\", \"dev\": \"vite\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}}"
+    },
+    "machine": {
+      "envFiles": {
+        ".env": "export DATABASE_URL=x"
+      },
+      "paths": [
+        "node_modules"
+      ],
+      "ports": [
+        5432
+      ],
+      "variables": [
+        "API_KEY"
+      ],
+      "versions": {
+        "node": "v24.11.0\n"
+      }
+    },
+    "name": "everything filled in",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "code": "tool_missing",
+        "fix": null,
+        "message": "Hugo is not installed.",
+        "names": [
+          "hugo"
+        ],
+        "severity": "error"
+      }
+    ],
+    "files": {
+      "content/a.md": "",
+      "hugo.toml": "title = 'a'"
+    },
+    "machine": {
+      "versions": {}
+    },
+    "name": "Hugo",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": null,
+    "files": {
+      "notes.txt": "a"
+    },
+    "machine": {},
+    "name": "no site",
+    "options": {},
+    "paths": []
+  }
+]

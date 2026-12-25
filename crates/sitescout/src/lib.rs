@@ -23,7 +23,9 @@
 
 mod check;
 mod detect;
+mod doctor;
 mod env;
+mod explain;
 mod generators;
 mod hosting;
 mod js;
@@ -40,6 +42,8 @@ mod yaml;
 
 pub use check::{Build, CheckOptions, Problem, ProblemCode, Severity, check};
 pub use detect::{detect, detect_all};
+pub use doctor::{Finding, FindingCode, Machine, Needs, VersionCommand, diagnose, needs};
+pub use explain::{Cause, CauseCode, explain};
 pub use model::{
     Confidence, Detection, Dev, EnvVariable, Fix, Framework, HeaderRule, Options, PackageManager,
     PackageManagerName, Redirect, Service, TestKind, TestSuite, Tool, Warning, WarningCode,

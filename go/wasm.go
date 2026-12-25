@@ -65,7 +65,7 @@ func (o Options) given() map[string]any {
 	return given
 }
 
-// call runs an exported function, and decodes its answer into result.
+// call runs an exported function on the files of a folder.
 func call(name string, files map[string]string, paths []string, options map[string]any, result any) error {
 	input := map[string]any{"options": options}
 	if files != nil {
@@ -74,6 +74,11 @@ func call(name string, files map[string]string, paths []string, options map[stri
 	if paths != nil {
 		input["paths"] = paths
 	}
+	return callWith(name, input, result)
+}
+
+// callWith runs an exported function, and decodes its answer into result.
+func callWith(name string, input map[string]any, result any) error {
 	encoded, err := json.Marshal(input)
 	if err != nil {
 		return fmt.Errorf("sitescout: %w", err)

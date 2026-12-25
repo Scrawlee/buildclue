@@ -1,6 +1,9 @@
 //! `sitescout [folder]`: how to build the project of a folder.
 
-use sitescout::{Build, CheckOptions, Detection, Options, Severity, Tree, detect, detect_all};
+use sitescout::{
+    Build, CheckOptions, Detection, Machine, Options, Severity, Tree, detect, detect_all,
+};
+use std::io::Read;
 use std::process::ExitCode;
 
 const HELP: &str = "\
@@ -8,9 +11,18 @@ Finds how to build a web project. Nothing is executed.
 
 Usage: sitescout [options] [folder]
        sitescout check [--base <path>] [--json] [folder]
+       sitescout explain [--json] [file]
+       sitescout doctor [--json] [folder]
 
 check looks at a built site before it is published: missing files, broken
 links, secrets. Without a folder, it takes the output of the project here.
+
+explain reads the output of a build that failed, from a file or a pipe, and
+says why: npm run build 2>&1 | sitescout explain
+
+doctor compares this machine with what the project needs to run: tools and
+their versions, dependencies, environment variables, services, ports. It only
+runs commands that print a version.
 
 Options:
   --json           Print JSON (an object, or a list with --all)
@@ -20,7 +32,8 @@ Options:
   -h, --help       This help
   -V, --version    The version
 
-Exits with 1 when no site is found, or when check finds an error.";
+Exits with 1 when no site is found, when check or doctor finds an error, or
+when explain finds none.";
 
 fn main() -> ExitCode {
     match run() {
@@ -38,6 +51,12 @@ fn run() -> Result<bool, String> {
     let mut args = std::env::args().skip(1).peekable();
     if args.next_if_eq("check").is_some() {
         return check(args);
+    }
+    if args.next_if_eq("explain").is_some() {
+        return explain(args);
+    }
+    if args.next_if_eq("doctor").is_some() {
+        return doctor(args);
     }
     while let Some(arg) = args.next() {
         let mut value = || args.next().ok_or(format!("{arg} needs a value"));
@@ -118,10 +137,7 @@ fn check(mut args: impl Iterator<Item = String>) -> Result<bool, String> {
         return Ok(errors == 0);
     }
     for p in &problems {
-        let severity = match p.severity {
-            Severity::Error => "error",
-            Severity::Warning => "warning",
-        };
+        let severity = severity(p.severity);
         let place = match (&p.file, p.line) {
             (Some(file), Some(line)) => format!("  {file}:{line}"),
             (Some(file), None) => format!("  {file}"),
@@ -145,6 +161,98 @@ fn check(mut args: impl Iterator<Item = String>) -> Result<bool, String> {
         s(warnings)
     );
     Ok(errors == 0)
+}
+
+fn explain(args: impl Iterator<Item = String>) -> Result<bool, String> {
+    let (mut json, mut file) = (false, None);
+    for arg in args {
+        match arg.as_str() {
+            "--json" => json = true,
+            a if a.starts_with('-') && a != "-" => {
+                return Err(format!("unknown option {a} (see --help)"));
+            }
+            _ if file.is_some() => return Err("one file at a time (see --help)".into()),
+            _ => file = Some(arg),
+        }
+    }
+    let output = match file.as_deref() {
+        None | Some("-") => {
+            let mut output = Vec::new();
+            let read = std::io::stdin().read_to_end(&mut output);
+            read.map(|_| output).map_err(|e| e.to_string())?
+        }
+        Some(file) => std::fs::read(file).map_err(|e| format!("{file}: {e}"))?,
+    };
+    let causes = sitescout::explain(&String::from_utf8_lossy(&output));
+    if json {
+        let out = serde_json::to_string_pretty(&causes).map_err(|e| e.to_string())?;
+        println!("{out}");
+    } else if causes.is_empty() {
+        println!("No error found.");
+    }
+    if json {
+        return Ok(!causes.is_empty());
+    }
+    for c in &causes {
+        println!("{:<9}{}", "error", c.message);
+        if let Some(file) = &c.file {
+            let line = c.line.map_or(String::new(), |l| format!(":{l}"));
+            println!("{:9}{file}{line}", "");
+        }
+        if let Some(command) = c.fix.as_ref().and_then(|f| f.command.as_ref()) {
+            println!("{:<9}{command}", "fix");
+        }
+        println!("{:<9}{}", format!("line {}", c.log_line), c.excerpt);
+    }
+    Ok(!causes.is_empty())
+}
+
+fn doctor(args: impl Iterator<Item = String>) -> Result<bool, String> {
+    let (mut json, mut folder) = (false, None);
+    for arg in args {
+        match arg.as_str() {
+            "--json" => json = true,
+            a if a.starts_with('-') => return Err(format!("unknown option {a} (see --help)")),
+            _ if folder.is_some() => return Err("one folder at a time (see --help)".into()),
+            _ => folder = Some(arg),
+        }
+    }
+    let folder = folder.unwrap_or_else(|| ".".into());
+    let tree = Tree::read_dir(&folder).map_err(|e| format!("{folder}: {e}"))?;
+    let options = Options::default();
+    let findings = sitescout::needs(&tree, &options).and_then(|needs| {
+        let machine = Machine::inspect(&folder, &needs);
+        sitescout::diagnose(&tree, &options, &machine)
+    });
+    if json {
+        let out = serde_json::to_string_pretty(&findings).map_err(|e| e.to_string())?;
+        println!("{out}");
+    }
+    let Some(findings) = findings else {
+        if !json {
+            println!("No site found.");
+        }
+        return Ok(false);
+    };
+    if !json {
+        for f in &findings {
+            println!("{:<9}{}", severity(f.severity), f.message);
+            if let Some(command) = f.fix.as_ref().and_then(|f| f.command.as_ref()) {
+                println!("{:<9}{command}", "fix");
+            }
+        }
+        if findings.is_empty() {
+            println!("This machine has what the project needs.");
+        }
+    }
+    Ok(findings.iter().all(|f| f.severity != Severity::Error))
+}
+
+fn severity(severity: Severity) -> &'static str {
+    match severity {
+        Severity::Error => "error",
+        Severity::Warning => "warning",
+    }
 }
 
 /// The output folder of the project here.

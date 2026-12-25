@@ -1,9 +1,13 @@
 import type {
+	Cause,
 	CheckOptions,
 	DetectOptions,
 	Detection,
 	FileRequest,
 	Files,
+	Finding,
+	Machine,
+	Needs,
 	Options,
 	Problem,
 } from './core.js';
@@ -24,3 +28,16 @@ export function check(files: Files, options?: CheckOptions): Promise<Problem[]>;
 
 /** Which files `check` needs the contents of. */
 export function filesToCheck(paths: Iterable<string>): Promise<FileRequest[]>;
+
+/** Why a build failed, from its output: the most likely cause first, none when nothing looks like an error. */
+export function explain(output: string): Promise<Cause[]>;
+
+/** What to look at on a machine before `diagnose`, or `null` when nothing looks like a site. */
+export function needs(files: Files, options?: DetectOptions): Promise<Needs | null>;
+
+/** What keeps a project from running on a machine, errors first. */
+export function diagnose(
+	files: Files,
+	machine: Machine,
+	options?: DetectOptions,
+): Promise<Finding[] | null>;

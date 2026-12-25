@@ -1,0 +1,639 @@
+[
+  {
+    "expected": [],
+    "name": "nothing wrong",
+    "output": "vite v8.4.6 building client environment for production...\n✓ 32 modules transformed.\n✓ built in 412ms\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "type_error",
+        "excerpt": "✘ [ERROR] TS2322: Type 'string' is not assignable to type 'number'. [plugin angular-compiler]",
+        "file": "/app/src/main.ts",
+        "fix": null,
+        "line": 6,
+        "logLine": 5,
+        "message": "TypeScript finds an error in /app/src/main.ts, line 6: Type 'string' is not assignable to type 'number'."
+      }
+    ],
+    "name": "Angular: type error",
+    "output": "❯ Building...\n✔ Building...\nApplication bundle generation failed. [4.372 seconds] - 2026-12-25T01:35:00.928Z\n\n\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mTS2322: Type 'string' is not assignable to type 'number'.\u001b[0m \u001b[1m\u001b[35m[plugin angular-compiler]\u001b[0m\n\n    /app/src/main.ts:6:6:\n\u001b[37m      6 │ const \u001b[32ma\u001b[37m: number = \"x\"; export default a;\n        ╵       \u001b[32m^\u001b[0m\n\n\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "network",
+        "excerpt": "01:35:00   ├─ /index.html01:35:00 [ERROR] TypeError: fetch failed",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 13,
+        "message": "The build asks a server for something, and it does not answer."
+      }
+    ],
+    "name": "Astro: a server that does not answer",
+    "output": "01:34:59 [types] Generated 126ms\n01:34:59 [build] output: \"static\"\n01:34:59 [build] mode: \"static\"\n01:34:59 [build] directory: /app/public_html/\n01:34:59 [build] Collecting build info...\n01:34:59 [build] ✓ Completed in 154ms.\n01:34:59 [build] Building static entrypoints...\n01:35:00 [vite] ✓ built in 325ms\n01:35:00 [vite] ✓ built in 103ms\n01:35:00 [build] Rearranging server assets...\n\n generating static routes \n01:35:00   ├─ /index.html01:35:00 [ERROR] TypeError: fetch failed\n    at node:internal/deps/undici/undici:15503:13\n    at async file:///app/public_html/.prerender/chunks/index_DFZWVz18.mjs:46:2\n    at async callComponentAsTemplateResultOrResponse (file:///app/public_html/.prerender/chunks/server_DulL03cc.mjs:2549:24)\n    at async renderToString (file:///app/public_html/.prerender/chunks/server_DulL03cc.mjs:2539:25)\n    at async renderPage (file:///app/public_html/.prerender/chunks/server_DulL03cc.mjs:3093:10)\n    at async handlePages (file:///app/public_html/.prerender/prerender-entry.BFydl-pq.mjs:3315:16)\n    at async callMiddleware (file:///app/public_html/.prerender/prerender-entry.BFydl-pq.mjs:4201:9)\n    at async handleMiddleware (file:///app/public_html/.prerender/prerender-entry.BFydl-pq.mjs:4330:18)\n    at async render (file:///app/public_html/.prerender/prerender-entry.BFydl-pq.mjs:5869:15)\n    at async BuildApp.render (file:///app/public_html/.prerender/prerender-entry.BFydl-pq.mjs:6186:69)\n01:35:00 [ERROR] [build] Caught error rendering /: TypeError: fetch failed\nfetch failed\n  Stack trace:\n    at node:internal/deps/undici/undici:15503:13\n    at async file:///app/public_html/.prerender/chunks/index_DFZWVz18.mjs:46:2\n    at async callComponentAsTemplateResultOrResponse (file:///app/public_html/.prerender/chunks/server_DulL03cc.mjs:2549:24)\n    at async renderToString (file:///app/public_html/.prerender/chunks/server_DulL03cc.mjs:2539:25)\n    at async renderPage (file:///app/public_html/.prerender/chunks/server_DulL03cc.mjs:3093:10)\n    at async handlePages (file:///app/public_html/.prerender/prerender-entry.BFydl-pq.mjs:3315:16)\n    at async callMiddleware (file:///app/public_html/.prerender/prerender-entry.BFydl-pq.mjs:4201:9)\n    at async handleMiddleware (file:///app/public_html/.prerender/prerender-entry.BFydl-pq.mjs:4330:18)\n    at async render (file:///app/public_html/.prerender/prerender-entry.BFydl-pq.mjs:5869:15)\n    at async BuildApp.render (file:///app/public_html/.prerender/prerender-entry.BFydl-pq.mjs:6186:69)\n  Caused by:\n  bad port\n    at makeNetworkError (node:internal/deps/undici/undici:9756:35)\n    at mainFetch (node:internal/deps/undici/undici:10982:20)\n    at fetching (node:internal/deps/undici/undici:10968:7)\n    at fetch (node:internal/deps/undici/undici:10837:20)\n    at fetch (node:internal/deps/undici/undici:15501:10)\n    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)\n    at file:///app/public_html/.prerender/chunks/index_DFZWVz18.mjs:46:8\n    at index (file:///app/public_html/.prerender/chunks/index_DFZWVz18.mjs:21:10)\n    at callComponentAsTemplateResultOrResponse (file:///app/public_html/.prerender/chunks/server_DulL03cc.mjs:2549:30)\n    at renderToString (file:///app/public_html/.prerender/chunks/server_DulL03cc.mjs:2539:31)\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "missing_import",
+        "excerpt": "[UNRESOLVED_IMPORT] Could not resolve '../components/Nope.astro' in src/pages/index.astro",
+        "file": "src/pages/index.astro",
+        "fix": null,
+        "line": 2,
+        "logLine": 10,
+        "message": "src/pages/index.astro imports ../components/Nope.astro, which is not there. Check its name: capital letters count here, not on macOS or Windows."
+      }
+    ],
+    "name": "Astro: missing component",
+    "output": "01:34:57 [vite] Re-optimizing dependencies because vite config has changed\n01:34:57 [types] Generated 582ms\n01:34:57 [build] output: \"static\"\n01:34:57 [build] mode: \"static\"\n01:34:57 [build] directory: /app/public_html/\n01:34:57 [build] Collecting build info...\n01:34:57 [build] ✓ Completed in 631ms.\n01:34:57 [build] Building static entrypoints...\n01:34:58 [ERROR] [vite] ✗ Build failed in 242ms\n[UNRESOLVED_IMPORT] Could not resolve '../components/Nope.astro' in src/pages/index.astro\n   ╭─[ src/pages/index.astro:2:15 ]\n   │\n 2 │ import X from \"../components/Nope.astro\";\n   │               ─────────────┬────────────  \n   │                            ╰────────────── Module not found.\n   │ \n   │ Help: 'src/pages/index.astro' is imported by the following path:\n   │         - src/pages/index.astro\n   │         - \\0virtual:astro:page:src/pages/index@_@astro\n   │         - \\0virtual:astro:pages\n   │         - \\0virtual:astro:manifest\n   │         - ../../real/astro/node_modules/astro/dist/entrypoints/prerender.js\n───╯\n\n  Location:\n    /app/src/pages/index.astro:2:14\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "command_not_found",
+        "excerpt": "sh: 1: vite: not found",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 5,
+        "message": "vite is not installed: install the dependencies first, and those for development too (NODE_ENV=production leaves them out)."
+      }
+    ],
+    "name": "npm: dependencies not installed",
+    "output": "\n> build\n> vite build\n\nsh: 1: vite: not found\nexit 127\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "command_not_found",
+        "excerpt": "/bin/sh: 1: vite: not found",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 4,
+        "message": "vite is not installed: install the dependencies first, and those for development too (NODE_ENV=production leaves them out)."
+      }
+    ],
+    "name": "Yarn: dependencies not installed",
+    "output": "yarn run v1.22.22\nwarning package.json: No license field\n$ vite build\n/bin/sh: 1: vite: not found\nerror Command failed with exit code 127.\ninfo Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.\nexit 127\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "broken_link",
+        "excerpt": "-> linking to ./nope.md (resolved as: /docs/nope.md)",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 17,
+        "message": "The page /docs/intro links to ./nope.md, which does not exist, and the build stops at broken links."
+      }
+    ],
+    "name": "Docusaurus: broken link",
+    "output": "[INFO] [en] Creating an optimized production build...\n[WARNING] Markdown link with URL `./nope.md` in source file \"docs/intro.mdx\" (48:1) couldn't be resolved.\nMake sure it references a local Markdown file that exists within the current plugin.\n\n[ERROR] Error: Unable to build website for locale en.\n    at tryToBuildLocale (/app/node_modules/@docusaurus/core/lib/commands/build/build.js:76:15)\n    at async /app/node_modules/@docusaurus/core/lib/commands/build/build.js:34:9\n    ... 4 lines matching cause stack trace ...\n    at async file:///app/node_modules/@docusaurus/core/bin/docusaurus.mjs:44:3 {\n  [cause]: Error: Docusaurus found broken links!\n  \n  Please check the pages of your site in the list below, and make sure you don't reference any path that does not exist.\n  Note: it's possible to ignore broken links with the 'onBrokenLinks' Docusaurus configuration, and let the build pass.\n  \n  Exhaustive list of all broken links found:\n  - Broken link on source page path = /docs/intro:\n     -> linking to ./nope.md (resolved as: /docs/nope.md)\n     -> linking to /zz\n  \n      at throwError (/app/node_modules/@docusaurus/logger/lib/logger.js:80:11)\n      at reportBrokenLinks (/app/node_modules/@docusaurus/core/lib/server/brokenLinks.js:250:47)\n      at handleBrokenLinks (/app/node_modules/@docusaurus/core/lib/server/brokenLinks.js:282:5)\n      at executeBrokenLinksCheck (/app/node_modules/@docusaurus/core/lib/commands/build/buildLocale.js:123:47)\n      at /app/node_modules/@docusaurus/core/lib/commands/build/buildLocale.js:98:67\n      at Object.async (/app/node_modules/@docusaurus/logger/lib/perfLogger.js:42:47)\n      at buildLocale (/app/node_modules/@docusaurus/core/lib/commands/build/buildLocale.js:98:31)\n      at async runBuildLocaleTask (/app/node_modules/@docusaurus/core/lib/commands/build/build.js:91:5)\n      at async /app/node_modules/@docusaurus/core/lib/commands/build/build.js:72:13\n      at async tryToBuildLocale (/app/node_modules/@docusaurus/core/lib/commands/build/build.js:68:9)\n      at async /app/node_modules/@docusaurus/core/lib/commands/build/build.js:34:9\n      at async mapAsyncSequential (/app/node_modules/@docusaurus/utils/lib/jsUtils.js:21:24)\n      at async Command.build (/app/node_modules/@docusaurus/core/lib/commands/build/build.js:33:5)\n      at async Promise.all (index 0)\n      at async runCLI (/app/node_modules/@docusaurus/core/lib/commands/cli.js:56:5)\n      at async file:///app/node_modules/@docusaurus/core/bin/docusaurus.mjs:44:3\n}\n[INFO] Docusaurus version: 3.10.2\nNode version: v22.24.0\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "wrong_version",
+        "excerpt": "npm error notsup Required: {\"node\":\">=90\"}",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 5,
+        "message": "The project needs Node >=90, and this one is 22.24.0: build with another version."
+      }
+    ],
+    "name": "npm: wrong Node",
+    "output": "npm error code EBADENGINE\nnpm error engine Unsupported engine\nnpm error engine Not compatible with your version of node/npm: undefined\nnpm error notsup Not compatible with your version of node/npm: undefined\nnpm error notsup Required: {\"node\":\">=90\"}\nnpm error notsup Actual:   {\"npm\":\"10.9.9\",\"node\":\"v22.24.0\"}\nnpm error A complete log of this run can be found in: /home/me/.npm/_logs/2026-12-25T01_34_48_938Z-debug-0.log\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "wrong_version",
+        "excerpt": "ERR_PNPM_UNSUPPORTED_ENGINE  Unsupported environment (bad pnpm and/or Node.js version)",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 1,
+        "message": "The project needs Node >=90, and this one is 22.24.0: build with another version."
+      }
+    ],
+    "name": "pnpm: wrong Node",
+    "output": " ERR_PNPM_UNSUPPORTED_ENGINE  Unsupported environment (bad pnpm and/or Node.js version)\n\nYour Node version is incompatible with \"/app\".\n\nExpected version: >=90\nGot: v22.24.0\n\nThis is happening because the package's manifest has an engines.node field specified.\nTo fix this issue, install the required Node version.\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "wrong_version",
+        "excerpt": "error a@: The engine \"node\" is incompatible with this module. Expected version \">=90\". Got \"22.24.0\"",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 7,
+        "message": "The project needs Node >=90, and this one is 22.24.0: build with another version."
+      }
+    ],
+    "name": "Yarn: wrong Node",
+    "output": "yarn install v1.22.22\nwarning package.json: No license field\ninfo No lockfile found.\nwarning a: No license field\n[1/5] Validating package.json...\nwarning a: No license field\nerror a@: The engine \"node\" is incompatible with this module. Expected version \">=90\". Got \"22.24.0\"\nerror Found incompatible module.\ninfo Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command.\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "dependency_conflict",
+        "excerpt": "npm error code ERESOLVE",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 1,
+        "message": "react-dom@18.3.1 needs react@^18.3.1, but the project has react@17.0.2: choose versions that go together."
+      }
+    ],
+    "name": "npm: conflict",
+    "output": "npm error code ERESOLVE\nnpm error ERESOLVE unable to resolve dependency tree\nnpm error\nnpm error While resolving: a@1.0.0\nnpm error Found: react@17.0.2\nnpm error node_modules/react\nnpm error   react@\"17.0.2\" from the root project\nnpm error\nnpm error Could not resolve dependency:\nnpm error peer react@\"^18.3.1\" from react-dom@18.3.1\nnpm error node_modules/react-dom\nnpm error   react-dom@\"18.3.1\" from the root project\nnpm error\nnpm error Fix the upstream dependency conflict, or retry\nnpm error this command with --force or --legacy-peer-deps\nnpm error to accept an incorrect (and potentially broken) dependency resolution.\nnpm error\nnpm error\nnpm error For a full report see:\nnpm error /home/me/.npm/_logs/2026-12-25T01_34_47_763Z-eresolve-report.txt\nnpm error A complete log of this run can be found in: /home/me/.npm/_logs/2026-12-25T01_34_47_763Z-debug-0.log\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "module_format",
+        "excerpt": "SyntaxError: Unexpected token 'export'",
+        "file": "/app/b.cjs",
+        "fix": null,
+        "line": 1,
+        "logLine": 11,
+        "message": "Node reads this file as an old module (CommonJS), but it is written with import or export: name it .mjs, or set \"type\": \"module\" in package.json."
+      }
+    ],
+    "name": "Node: export in a CommonJS file",
+    "output": "\n> build\n> node b.cjs\n\n(node:19109) Warning: Failed to load the ES module: /app/b.cjs. Make sure to set \"type\": \"module\" in the nearest package.json file or use the .mjs extension.\n(Use `node --trace-warnings ...` to show where the warning was created)\n/app/b.cjs:1\nexport default 1\n^^^^^^\n\nSyntaxError: Unexpected token 'export'\n    at wrapSafe (node:internal/modules/cjs/loader:1713:18)\n    at Module._compile (node:internal/modules/cjs/loader:1755:20)\n    at Object..js (node:internal/modules/cjs/loader:1913:10)\n    at Module.load (node:internal/modules/cjs/loader:1505:32)\n    at Function._load (node:internal/modules/cjs/loader:1309:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)\n    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49\n\nNode.js v22.24.0\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "module_format",
+        "excerpt": "ReferenceError: require is not defined in ES module scope, you can use import instead",
+        "file": "/app/c.mjs",
+        "fix": null,
+        "line": 1,
+        "logLine": 5,
+        "message": "Node reads this file as a modern module (ESM), but it is written with require or module.exports: name it .cjs, or write it with import and export."
+      }
+    ],
+    "name": "Node: require in a module",
+    "output": "file:///app/c.mjs:1\nconsole.log(require(\"x\"))\n        ^\n\nReferenceError: require is not defined in ES module scope, you can use import instead\n    at file:///app/c.mjs:1:9\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)\n\nNode.js v22.24.0\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "native_build_failed",
+        "excerpt": "gyp ERR! configure error",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 40,
+        "message": "A package could not be compiled here. It often has no ready version for this Node: update the package, or build with an older Node."
+      }
+    ],
+    "name": "a package to compile",
+    "output": "\n> a@1.0.0 install\n> PYTHON=/nope node-gyp rebuild\n\ngyp info it worked if it ends with ok\ngyp info using node-gyp@11.5.0\ngyp info using node@22.24.0 | linux | x64\ngyp info find Python using Python version 3.13.18 found at \"/usr/local/bin/python3\"\n\ngyp http GET https://nodejs.org/download/release/v22.24.0/node-v22.24.0-headers.tar.gz\ngyp http 200 https://nodejs.org/download/release/v22.24.0/node-v22.24.0-headers.tar.gz\ngyp http GET https://nodejs.org/download/release/v22.24.0/SHASUMS256.txt\ngyp http 200 https://nodejs.org/download/release/v22.24.0/SHASUMS256.txt\ngyp info spawn /usr/local/bin/python3\ngyp info spawn args [\ngyp info spawn args '/opt/node22/lib/node_modules/npm/node_modules/node-gyp/gyp/gyp_main.py',\ngyp info spawn args 'binding.gyp',\ngyp info spawn args '-f',\ngyp info spawn args 'make',\ngyp info spawn args '-I',\ngyp info spawn args '/app/build/config.gypi',\ngyp info spawn args '-I',\ngyp info spawn args '/opt/node22/lib/node_modules/npm/node_modules/node-gyp/addon.gypi',\ngyp info spawn args '-I',\ngyp info spawn args '/root/.cache/node-gyp/22.24.0/include/node/common.gypi',\ngyp info spawn args '-Dlibrary=shared_library',\ngyp info spawn args '-Dvisibility=default',\ngyp info spawn args '-Dnode_root_dir=/root/.cache/node-gyp/22.24.0',\ngyp info spawn args '-Dnode_gyp_dir=/opt/node22/lib/node_modules/npm/node_modules/node-gyp',\ngyp info spawn args '-Dnode_lib_file=/root/.cache/node-gyp/22.24.0/<(target_arch)/node.lib',\ngyp info spawn args '-Dmodule_root_dir=/app',\ngyp info spawn args '-Dnode_engine=v8',\ngyp info spawn args '--depth=.',\ngyp info spawn args '--no-parallel',\ngyp info spawn args '--generator-output',\ngyp info spawn args 'build',\ngyp info spawn args '-Goutput_dir=.'\ngyp info spawn args ]\ngyp: Unable to find targets in build file binding.gyp while trying to load binding.gyp\ngyp ERR! configure error \ngyp ERR! stack Error: `gyp` failed with exit code: 1\ngyp ERR! stack at ChildProcess.<anonymous> (/opt/node22/lib/node_modules/npm/node_modules/node-gyp/lib/configure.js:317:18)\ngyp ERR! stack at ChildProcess.emit (node:events:519:28)\ngyp ERR! stack at ChildProcess._handle.onexit (node:internal/child_process:293:12)\ngyp ERR! System Linux 6.18.44-fc-v5705\ngyp ERR! command \"/opt/node22/bin/node\" \"/opt/node22/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js\" \"rebuild\"\ngyp ERR! cwd /app\ngyp ERR! node -v v22.24.0\ngyp ERR! node-gyp -v v11.5.0\ngyp ERR! not ok \nnpm error code 1\nnpm error path /app\nnpm error command failed\nnpm error command sh -c PYTHON=/nope node-gyp rebuild\nnpm error A complete log of this run can be found in: /home/me/.npm/_logs/2026-12-25T01_34_47_779Z-debug-0.log\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "out_of_memory",
+        "excerpt": "exit 137",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 1,
+        "message": "The machine stopped the build, almost always because it ran out of memory: use one with more, or build fewer things at once."
+      }
+    ],
+    "name": "killed",
+    "output": "exit 137\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "broken_link",
+        "excerpt": "`/nope` was linked from `/`",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 44,
+        "message": "The page / links to /nope, which does not exist, and the build stops at broken links."
+      }
+    ],
+    "name": "SvelteKit: broken link",
+    "output": "vite v8.4.6 building ssr environment for production...\ntransforming...\n✓ 138 modules transformed.\nrendering chunks...\ncomputing gzip size...\n.svelte-kit/output/server/.vite/manifest.json                  2.37 kB │ gzip:  0.43 kB\n.svelte-kit/output/server/entries/pages/_layout.ts.js          0.10 kB │ gzip:  0.11 kB │ map:   0.18 kB\n.svelte-kit/output/server/env.js                               0.29 kB │ gzip:  0.18 kB │ map:   0.57 kB\n.svelte-kit/output/server/entries/pages/_page.svelte.js        0.33 kB │ gzip:  0.25 kB │ map:   0.07 kB\n.svelte-kit/output/server/entries/fallbacks/error.svelte.js    0.98 kB │ gzip:  0.40 kB │ map:   2.61 kB\n.svelte-kit/output/server/index.js                             2.24 kB │ gzip:  0.89 kB │ map:   3.39 kB\n.svelte-kit/output/server/entries/pages/_layout.svelte.js      2.58 kB │ gzip:  1.06 kB │ map:   2.75 kB\n.svelte-kit/output/server/chunks/server.js                    43.55 kB │ gzip: 12.11 kB │ map: 136.56 kB\n.svelte-kit/output/server/remote-entry.js                     55.67 kB │ gzip: 12.18 kB │ map:  94.20 kB\n.svelte-kit/output/server/chunks/internal.js                 111.18 kB │ gzip: 28.62 kB │ map: 241.67 kB\n.svelte-kit/output/server/chunks/instance.js                 121.58 kB │ gzip: 32.80 kB │ map: 247.31 kB\n\n✓ built in 443ms\nAnalysing routes\nBuilding app\nvite v8.4.6 building client environment for production...\ntransforming...\n✓ 177 modules transformed.\nrendering chunks...\ncomputing gzip size...\n.svelte-kit/output/client/_app/version.json                          0.02 kB │ gzip:  0.04 kB\n.svelte-kit/output/client/.vite/manifest.json                        3.29 kB │ gzip:  0.56 kB\n.svelte-kit/output/client/_app/immutable/entry/payload.DSmR2FwN.js   0.06 kB │ gzip:  0.07 kB\n.svelte-kit/output/client/_app/immutable/nodes/2.u_l_TL27.js         0.28 kB │ gzip:  0.22 kB\n.svelte-kit/output/client/_app/immutable/nodes/1.qkQFTLOO.js         0.30 kB │ gzip:  0.23 kB\n.svelte-kit/output/client/_app/immutable/entry/start.KbxENZ8i.js     0.52 kB │ gzip:  0.30 kB\n.svelte-kit/output/client/_app/immutable/entry/app.Dc7yaGzR.js       1.06 kB │ gzip:  0.53 kB\n.svelte-kit/output/client/_app/immutable/chunks/Beqi9dRN.js          1.32 kB │ gzip:  0.65 kB\n.svelte-kit/output/client/_app/immutable/chunks/Tajvzt7p.js          1.72 kB │ gzip:  0.89 kB\n.svelte-kit/output/client/_app/immutable/nodes/0.C2vivaaD.js         2.60 kB │ gzip:  1.14 kB\n.svelte-kit/output/client/_app/immutable/chunks/Cw5cD1EB.js          4.38 kB │ gzip:  1.96 kB\n.svelte-kit/output/client/_app/immutable/chunks/KsXnlBZ5.js         37.55 kB │ gzip: 13.93 kB\n.svelte-kit/output/client/_app/immutable/chunks/Ct3UN5hw.js         38.76 kB │ gzip: 15.09 kB\n\n✓ built in 375ms\nPrerendering\n\u001b[1m\u001b[31m\nprerender_http_error\n`/nope` was linked from `/`\nhttps://svelte.dev/e/kit/prerender_http_error\n\u001b[39m\u001b[22m\n\u001b[1m\u001b[31m404\u001b[39m\u001b[22m GET /nope\nTo suppress or handle this error, implement `handleHttpError` in https://svelte.dev/docs/kit/@sveltejs-kit-vite#prerender\n\nerror during build:\n  Plugin: vite-plugin-sveltekit-compile\n  [Error: Prerendering failed] {\n    plugin: 'vite-plugin-sveltekit-compile',\n    hook: 'buildApp'\n  }\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "missing_env_variable",
+        "excerpt": "[MISSING_EXPORT] \"PUBLIC_X\" is not exported by \"../../real/kit/node_modules/@sveltejs/kit/src/runtime/env/static/public.js\".",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 10,
+        "message": "The environment variable PUBLIC_X has no value here: set it for the build."
+      }
+    ],
+    "name": "SvelteKit: missing variable",
+    "output": "vite v8.4.6 building ssr environment for production...\ntransforming...\n✓ 142 modules transformed.\nrendering chunks...\n✗ Build failed in 152ms\nerror during build:\n  Plugin: vite-plugin-sveltekit-compile\n  Build failed with 1 error:\n  \n  [MISSING_EXPORT] \"PUBLIC_X\" is not exported by \"../../real/kit/node_modules/@sveltejs/kit/src/runtime/env/static/public.js\".\n     ╭─[ src/routes/+page.svelte:2:10 ]\n     │\n   2 │ import { PUBLIC_X } from \"$env/static/public\";\n     │          ────┬───  \n     │              ╰───── Missing export\n  ───╯\n  \n      at aggregateBindingErrorsIntoJsError (file:///app/node_modules/rolldown/dist/shared/error-CU4ae_tH.mjs:142:18)\n      at unwrapBindingResult (file:///app/node_modules/rolldown/dist/shared/error-CU4ae_tH.mjs:110:128)\n      at #build (file:///app/node_modules/rolldown/dist/shared/rolldown-bwPoLpsE.mjs:120:26)\n      at async buildEnvironment (file:///app/node_modules/vite/dist/node/chunks/node.js:36185:66)\n      at async Object.build (file:///app/node_modules/vite/dist/node/chunks/node.js:36647:19)\n      at async BasicMinimalPluginContext.buildApp (file:///app/node_modules/@sveltejs/kit/src/exports/vite/build/index.js:449:20)\n      at async Object.buildApp (file:///app/node_modules/vite/dist/node/chunks/node.js:36641:5)\n      at async CAC.<anonymous> (file:///app/node_modules/vite/dist/node/cli.js:1045:3) {\n    errors: [Getter/Setter],\n    plugin: 'vite-plugin-sveltekit-compile',\n    hook: 'buildApp'\n  }\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "lockfile_outdated",
+        "excerpt": "error: lockfile had changes, but lockfile is frozen",
+        "file": null,
+        "fix": {
+          "code": null,
+          "command": "bun install",
+          "file": null
+        },
+        "line": null,
+        "logLine": 4,
+        "message": "bun.lock is not up to date with package.json. Run bun install on your machine and commit bun.lock."
+      }
+    ],
+    "name": "Bun: lockfile out of date",
+    "output": "bun install v1.4.5 (a7733435c)\nResolving dependencies\nResolved, downloaded and extracted [2]\nerror: lockfile had changes, but lockfile is frozen\nnote: dependencies in package.json changed since bun.lock was saved: ms changed from 2.1.2 to 2.1.3\nnote: try re-running without --frozen-lockfile and commit the updated lockfile\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "lockfile_outdated",
+        "excerpt": "npm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.",
+        "file": null,
+        "fix": {
+          "code": null,
+          "command": "npm install",
+          "file": null
+        },
+        "line": null,
+        "logLine": 3,
+        "message": "package-lock.json is not up to date with package.json. Run npm install on your machine and commit package-lock.json."
+      }
+    ],
+    "name": "npm: lockfile out of date",
+    "output": "npm error code EUSAGE\nnpm error\nnpm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.\nnpm error\nnpm error Missing: is-odd@3.0.1 from lock file\nnpm error Invalid: lock file's ms@2.1.2 does not satisfy ms@2.1.3\nnpm error Missing: is-number@6.0.0 from lock file\nnpm error\nnpm error Clean install a project\nnpm error\nnpm error Usage:\nnpm error npm ci\nnpm error\nnpm error Options:\nnpm error [--install-strategy <hoisted|nested|shallow|linked>] [--legacy-bundling]\nnpm error [--global-style] [--omit <dev|optional|peer> [--omit <dev|optional|peer> ...]]\nnpm error [--include <prod|dev|optional|peer> [--include <prod|dev|optional|peer> ...]]\nnpm error [--strict-peer-deps] [--foreground-scripts] [--ignore-scripts] [--no-audit]\nnpm error [--no-bin-links] [--no-fund] [--dry-run]\nnpm error [-w|--workspace <workspace-name> [-w|--workspace <workspace-name> ...]]\nnpm error [-ws|--workspaces] [--include-workspace-root] [--install-links]\nnpm error\nnpm error aliases: clean-install, ic, install-clean, isntall-clean\nnpm error\nnpm error Run \"npm help ci\" for more info\nnpm error A complete log of this run can be found in: /home/me/.npm/_logs/2026-12-25T01_34_49_687Z-debug-0.log\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "lockfile_outdated",
+        "excerpt": "ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with \"frozen-lockfile\" because pnpm-lock.yaml is not up to date with <ROOT>/package.json",
+        "file": null,
+        "fix": {
+          "code": null,
+          "command": "pnpm install --no-frozen-lockfile",
+          "file": null
+        },
+        "line": null,
+        "logLine": 1,
+        "message": "pnpm-lock.yaml is not up to date with package.json. Run pnpm install --no-frozen-lockfile on your machine and commit pnpm-lock.yaml."
+      }
+    ],
+    "name": "pnpm: lockfile out of date",
+    "output": " ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with \"frozen-lockfile\" because pnpm-lock.yaml is not up to date with <ROOT>/package.json\n\nNote that in CI environments this setting is true by default. If you still need to run install in such cases, use \"pnpm install --no-frozen-lockfile\"\n\n  Failure reason:\n  specifiers in the lockfile don't match specifiers in package.json:\n* 1 dependencies are mismatched:\n  - ms (lockfile: 2.1.2, manifest: 2.1.3)\n\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "lockfile_outdated",
+        "excerpt": "error Your lockfile needs to be updated, but yarn was run with `--frozen-lockfile`.",
+        "file": null,
+        "fix": {
+          "code": null,
+          "command": "yarn install",
+          "file": null
+        },
+        "line": null,
+        "logLine": 5,
+        "message": "yarn.lock is not up to date with package.json. Run yarn install on your machine and commit yarn.lock."
+      }
+    ],
+    "name": "Yarn: lockfile out of date",
+    "output": "yarn install v1.22.22\nwarning package.json: No license field\nwarning a@1.0.0: No license field\n[1/4] Resolving packages...\nerror Your lockfile needs to be updated, but yarn was run with `--frozen-lockfile`.\ninfo Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command.\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "config_error",
+        "excerpt": "ERROR   -  Config value 'docs_dir': The path '/app/docs' isn't an existing directory.",
+        "file": "mkdocs.yml",
+        "fix": null,
+        "line": null,
+        "logLine": 1,
+        "message": "docs_dir is wrong in the settings of MkDocs: The path '/app/docs' isn't an existing directory."
+      }
+    ],
+    "name": "MkDocs: wrong setting",
+    "output": "ERROR   -  Config value 'docs_dir': The path '/app/docs' isn't an existing directory.\n\nAborted with a configuration error!\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "missing_package",
+        "excerpt": "Error: Module not found: Can't resolve 'nope-zz'",
+        "file": "app/page.tsx",
+        "fix": {
+          "code": null,
+          "command": "npm install nope-zz",
+          "file": null
+        },
+        "line": 1,
+        "logLine": 9,
+        "message": "app/page.tsx uses the package nope-zz, which is not installed: add it to package.json."
+      }
+    ],
+    "name": "Next.js: missing package",
+    "output": "▲ Next.js 16.5.3 (Turbopack)\n✓ Running next.config.ts took 54ms\n\n  Creating an optimized production build ...\n\n> Build error occurred\nError: Turbopack build failed with 1 error:\n./app/page.tsx:1:1\nError: Module not found: Can't resolve 'nope-zz'\n\u001b[31m\u001b[1m>\u001b[0m \u001b[90m1 |\u001b[0m \u001b[36mimport\u001b[0m x \u001b[36mfrom\u001b[0m \u001b[32m'nope-zz'\u001b[0m; \u001b[36mexport\u001b[0m \u001b[36mdefault\u001b[0m \u001b[36mfunction\u001b[0m \u001b[33mP\u001b[0m(){ \u001b[36mreturn\u001b[0m <p>{x}</p> }\n  \u001b[90m  |\u001b[0m \u001b[31m\u001b[1m^^^^^^^^^^^^^^^^^^^^^^^^\u001b[0m\n  \u001b[90m2 |\u001b[0m\n\n\n\nhttps://nextjs.org/docs/messages/module-not-found\n\n\n    at printBuildErrors (/app/node_modules/next/dist/build/print-build-errors.js:134:15)\n    at turbopackBuild (/app/node_modules/next/dist/build/turbopack-build/impl.js:160:69)\n    at async Span.traceAsyncFn (/app/node_modules/next/dist/trace/trace.js:168:20)\n    at async /app/node_modules/next/dist/build/index.js:994:99\n    at async Span.traceAsyncFn (/app/node_modules/next/dist/trace/trace.js:168:20)\n    at async build (/app/node_modules/next/dist/build/index.js:491:16)\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "type_error",
+        "excerpt": "app/page.tsx(1,7): error TS2322: Type 'string' is not assignable to type 'number'.",
+        "file": "app/page.tsx",
+        "fix": null,
+        "line": 1,
+        "logLine": 7,
+        "message": "TypeScript finds an error in app/page.tsx, line 1: Type 'string' is not assignable to type 'number'."
+      }
+    ],
+    "name": "Next.js: type error",
+    "output": "▲ Next.js 16.5.3 (Turbopack)\n✓ Running next.config.ts took 68ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 8.3s\n  Running TypeScript ...\napp/page.tsx(1,7): error TS2322: Type 'string' is not assignable to type 'number'.\nFailed to type check.\n\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "browser_only",
+        "excerpt": "ReferenceError: window is not defined",
+        "file": "app/page.tsx",
+        "fix": null,
+        "line": 1,
+        "logLine": 12,
+        "message": "The page / uses window, which only exists in a browser, while the site is built: use it once the page is open, in an effect or an event."
+      }
+    ],
+    "name": "Next.js: window",
+    "output": "▲ Next.js 16.5.3 (Turbopack)\n✓ Running next.config.ts took 55ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 8.4s\n  Running TypeScript ...\n  Finished TypeScript in 3.3s ...\n  Collecting page data using 3 workers ...\n  Generating static pages using 3 workers (0/4) ...\n  Generating static pages using 3 workers (1/4) \nError occurred prerendering page \"/\". Read more: https://nextjs.org/docs/messages/prerender-error\nReferenceError: window is not defined\n    at <unknown> (app/page.tsx:1:41)\n> 1 | export default function P(){ return <p>{window.innerWidth}</p> }\n    |                                         ^\n  2 | {\n  digest: '2278025867'\n}\nExport encountered an error on /page: /, exiting the build.\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "lockfile_missing",
+        "excerpt": "npm error The `npm ci` command can only install with an existing package-lock.json or",
+        "file": null,
+        "fix": {
+          "code": null,
+          "command": "npm install",
+          "file": null
+        },
+        "line": null,
+        "logLine": 3,
+        "message": "There is no package-lock.json. Run npm install on your machine and commit package-lock.json."
+      }
+    ],
+    "name": "npm: no lockfile",
+    "output": "npm error code EUSAGE\nnpm error\nnpm error The `npm ci` command can only install with an existing package-lock.json or\nnpm error npm-shrinkwrap.json with lockfileVersion >= 1. Run an install with npm@5 or\nnpm error later to generate a package-lock.json file, then try again.\nnpm error\nnpm error Clean install a project\nnpm error\nnpm error Usage:\nnpm error npm ci\nnpm error\nnpm error Options:\nnpm error [--install-strategy <hoisted|nested|shallow|linked>] [--legacy-bundling]\nnpm error [--global-style] [--omit <dev|optional|peer> [--omit <dev|optional|peer> ...]]\nnpm error [--include <prod|dev|optional|peer> [--include <prod|dev|optional|peer> ...]]\nnpm error [--strict-peer-deps] [--foreground-scripts] [--ignore-scripts] [--no-audit]\nnpm error [--no-bin-links] [--no-fund] [--dry-run]\nnpm error [-w|--workspace <workspace-name> [-w|--workspace <workspace-name> ...]]\nnpm error [-ws|--workspaces] [--include-workspace-root] [--install-links]\nnpm error\nnpm error aliases: clean-install, ic, install-clean, isntall-clean\nnpm error\nnpm error Run \"npm help ci\" for more info\nnpm error A complete log of this run can be found in: /home/me/.npm/_logs/2026-12-25T01_34_47_890Z-debug-0.log\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "missing_script",
+        "excerpt": "npm error Missing script: \"build\"",
+        "file": "package.json",
+        "fix": null,
+        "line": null,
+        "logLine": 1,
+        "message": "package.json has no script named build."
+      }
+    ],
+    "name": "npm: missing script",
+    "output": "npm error Missing script: \"build\"\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run\nnpm error A complete log of this run can be found in: /home/me/.npm/_logs/2026-12-25T01_34_47_878Z-debug-0.log\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "missing_script",
+        "excerpt": "error Command \"build\" not found.",
+        "file": "package.json",
+        "fix": null,
+        "line": null,
+        "logLine": 3,
+        "message": "package.json has no script named build."
+      }
+    ],
+    "name": "Yarn: missing script",
+    "output": "yarn run v1.22.22\nwarning package.json: No license field\nerror Command \"build\" not found.\ninfo Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "version_not_found",
+        "excerpt": "error: No version matching \"999.0.0\" found for specifier \"react\" (but package exists)",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 4,
+        "message": "The version react@999.0.0 does not exist: choose another one."
+      }
+    ],
+    "name": "Bun: unknown version",
+    "output": "bun install v1.4.5 (a7733435c)\nResolving dependencies\nResolved, downloaded and extracted [2]\nerror: No version matching \"999.0.0\" found for specifier \"react\" (but package exists)\nerror: react@999.0.0 failed to resolve\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "version_not_found",
+        "excerpt": "error Couldn't find any versions for \"react\" that matches \"999.0.0\"",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 6,
+        "message": "The version react@999.0.0 does not exist: choose another one."
+      }
+    ],
+    "name": "Yarn: unknown version",
+    "output": "yarn install v1.22.22\nwarning package.json: No license field\ninfo No lockfile found.\nwarning a: No license field\n[1/4] Resolving packages...\nerror Couldn't find any versions for \"react\" that matches \"999.0.0\"\ninfo Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command.\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "out_of_memory",
+        "excerpt": "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory",
+        "file": null,
+        "fix": {
+          "code": null,
+          "command": "export NODE_OPTIONS=--max-old-space-size=4096",
+          "file": null
+        },
+        "line": null,
+        "logLine": 9,
+        "message": "Node ran out of memory. Give it more, if the machine has it."
+      }
+    ],
+    "name": "out of memory",
+    "output": "\n<--- Last few GCs --->\n\n[18999:0x29ba0000]      160 ms: Mark-Compact 19.0 (50.9) -> 18.9 (52.1) MB, pooled: 0 MB, 8.78 / 0.00 ms  (+ 0.0 ms in 0 steps since start of marking, biggest step 0.0 ms, walltime since start of marking 16 ms) (average mu = 0.939, current mu = 0.939) fin[18999:0x29ba0000]      191 ms: Mark-Compact 34.6 (52.1) -> 34.1 (67.9) MB, pooled: 0 MB, 12.94 / 0.00 ms  (average mu = 0.875, current mu = 0.57\n\n\n<--- JS stacktrace --->\n\nFATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory\n----- Native stack trace -----\n\n 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]\n 2: 0x5a0d908 v8::internal::V8::FatalProcessOutOfMemory(v8::internal::Isolate*, char const*, v8::OOMDetails const&) [node]\n 3: 0x5b90175  [node]\n 4: 0x4351563 v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags) [node]\n 5: 0x4063e87 v8::internal::HeapAllocator::AllocateRawWithRetryOrFailSlowPath(int, v8::internal::AllocationType, v8::internal::AllocationOrigin, v8::internal::AllocationAlignment) [node]\n 6: 0x419949a v8::internal::Runtime_AllocateInYoungGeneration(int, unsigned long*, v8::internal::Isolate*) [node]\n 7: 0x4d55676  [node]\nexit 134\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "old_openssl",
+        "excerpt": "Error: error:0308010C:digital envelope routines::unsupported",
+        "file": null,
+        "fix": {
+          "code": null,
+          "command": "export NODE_OPTIONS=--openssl-legacy-provider",
+          "file": null
+        },
+        "line": null,
+        "logLine": 5,
+        "message": "An old tool, often webpack 4, needs an OpenSSL that Node 17 and later do not have: update it. Until then, Node can allow it."
+      }
+    ],
+    "name": "old webpack",
+    "output": "node:internal/crypto/hash:101\n  this[kHandle] = new _Hash(algorithm, xofLen, algorithmId, getHashCache());\n                  ^\n\nError: error:0308010C:digital envelope routines::unsupported\n    at new Hash (node:internal/crypto/hash:101:19)\n    at Object.createHash (node:crypto:139:10)\n    at Object.<anonymous> (/app/a.js:1:19)\n    at Module._compile (node:internal/modules/cjs/loader:1781:14)\n    at Object..js (node:internal/modules/cjs/loader:1913:10)\n    at Module.load (node:internal/modules/cjs/loader:1505:32)\n    at Function._load (node:internal/modules/cjs/loader:1309:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)\n    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49 {\n  opensslErrorStack: [\n    'error:03000086:digital envelope routines::initialization error',\n    'error:0308010C:digital envelope routines::unsupported'\n  ],\n  library: 'digital envelope routines',\n  reason: 'unsupported',\n  code: 'ERR_OSSL_EVP_UNSUPPORTED'\n}\n\nNode.js v22.24.0\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "package_not_found",
+        "excerpt": "npm error 404  '@acme-zz-private/ui@1.0.0' is not in this registry.",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 4,
+        "message": "The package @acme-zz-private/ui is not on npm: its name is wrong, or it is private and the build has no token for it."
+      }
+    ],
+    "name": "npm: unknown package",
+    "output": "npm error code E404\nnpm error 404 Not Found - GET https://registry.npmjs.org/@acme-zz-private%2fui - Not found\nnpm error 404\nnpm error 404  '@acme-zz-private/ui@1.0.0' is not in this registry.\nnpm error 404\nnpm error 404 Note that you can also install from a\nnpm error 404 tarball, folder, http url, or git url.\nnpm error A complete log of this run can be found in: /home/me/.npm/_logs/2026-12-25T01_34_47_674Z-debug-0.log\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "package_not_found",
+        "excerpt": "@acme-zz-private/ui is not in the npm registry, or you have no permission to fetch it.",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 5,
+        "message": "The package @acme-zz-private/ui is not on npm: its name is wrong, or it is private and the build has no token for it."
+      }
+    ],
+    "name": "pnpm: unknown package",
+    "output": " ERR_PNPM_FETCH_404  GET https://registry.npmjs.org/@acme-zz-private%2Fui: Not Found - 404\n\nThis error happened while installing a direct dependency of /app\n\n@acme-zz-private/ui is not in the npm registry, or you have no permission to fetch it.\n\nNo authorization header was set for the request.\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "package_not_found",
+        "excerpt": "error Error: https://registry.yarnpkg.com/@acme-zz-private%2fui: Not found",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 6,
+        "message": "The package @acme-zz-private/ui is not on npm: its name is wrong, or it is private and the build has no token for it."
+      }
+    ],
+    "name": "Yarn: unknown package",
+    "output": "yarn install v1.22.22\nwarning package.json: No license field\ninfo No lockfile found.\nwarning a: No license field\n[1/4] Resolving packages...\nerror Error: https://registry.yarnpkg.com/@acme-zz-private%2fui: Not found\n    at params.callback [as _callback] (/opt/node-tools/node_modules/yarn/lib/cli.js:66680:18)\n    at self.callback (/opt/node-tools/node_modules/yarn/lib/cli.js:141410:22)\n    at Request.emit (node:events:519:28)\n    at Request.<anonymous> (/opt/node-tools/node_modules/yarn/lib/cli.js:142382:10)\n    at Request.emit (node:events:519:28)\n    at IncomingMessage.<anonymous> (/opt/node-tools/node_modules/yarn/lib/cli.js:142304:12)\n    at Object.onceWrapper (node:events:633:28)\n    at IncomingMessage.emit (node:events:531:35)\n    at endReadableNT (node:internal/streams/readable:1698:12)\n    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)\ninfo Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command.\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "package_not_found",
+        "excerpt": "ERROR: Could not find a version that satisfies the requirement nope-package-zz9 (from versions: none)",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 1,
+        "message": "The package nope-package-zz9 is not on PyPI: its name is wrong, or it is private and the build has no token for it."
+      }
+    ],
+    "name": "pip: unknown package",
+    "output": "ERROR: Could not find a version that satisfies the requirement nope-package-zz9 (from versions: none)\nERROR: No matching distribution found for nope-package-zz9\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "version_not_found",
+        "excerpt": "ERROR: Could not find a version that satisfies the requirement mkdocs==99 (from versions: 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.10, 0.11, 0.11.1, 0.12.0, 0.12.1, 0.12.2, 0.13.0, 0.13.1, 0.13.2, 0.13.3, 0.14.0, 0.15.0, 0.15.1, 0.15.2, 0.15.3, 0.16.0, 0.16.1, 0.16.2, 0.16.3, 0.17.0, 0.17.1, 0.17.2",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 1,
+        "message": "The version mkdocs==99 does not exist: choose another one."
+      }
+    ],
+    "name": "pip: unknown version",
+    "output": "ERROR: Could not find a version that satisfies the requirement mkdocs==99 (from versions: 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.10, 0.11, 0.11.1, 0.12.0, 0.12.1, 0.12.2, 0.13.0, 0.13.1, 0.13.2, 0.13.3, 0.14.0, 0.15.0, 0.15.1, 0.15.2, 0.15.3, 0.16.0, 0.16.1, 0.16.2, 0.16.3, 0.17.0, 0.17.1, 0.17.2, 0.17.3, 0.17.4, 0.17.5, 1.0a1, 1.0b1, 1.0rc1, 1.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.1, 1.1.1, 1.1.2, \nERROR: No matching distribution found for mkdocs==99\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "project_file_missing",
+        "excerpt": "ERROR: Could not open requirements file: [Errno 2] No such file or directory: 'requirements.txt'",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 1,
+        "message": "There is no requirements.txt where the command runs: it may be the wrong folder."
+      }
+    ],
+    "name": "pip: no requirements.txt",
+    "output": "ERROR: Could not open requirements file: [Errno 2] No such file or directory: 'requirements.txt'\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "missing_import",
+        "excerpt": "[UNRESOLVED_IMPORT] Could not resolve './App.tsx' in src/main.tsx",
+        "file": "src/main.tsx",
+        "fix": null,
+        "line": 4,
+        "logLine": 8,
+        "message": "src/main.tsx imports ./App.tsx, which is not there. Check its name: capital letters count here, not on macOS or Windows."
+      }
+    ],
+    "name": "Vite: capital letters",
+    "output": "vite v8.4.6 building client environment for production...\ntransforming...\n✓ 4 modules transformed.\n✗ Build failed in 42ms\nerror during build:\n  Build failed with 1 error:\n  \n  [UNRESOLVED_IMPORT] Could not resolve './App.tsx' in src/main.tsx\n     ╭─[ src/main.tsx:4:17 ]\n     │\n   4 │ import App from \"./App.tsx\";\n     │                 ─────┬─────  \n     │                      ╰─────── Module not found.\n     │ \n     │ Help: 'src/main.tsx' is imported by the following path:\n     │         - src/main.tsx\n     │         - index.html\n  ───╯\n  \n      at aggregateBindingErrorsIntoJsError (file:///app/node_modules/rolldown/dist/shared/error-CU4ae_tH.mjs:142:18)\n      at unwrapBindingResult (file:///app/node_modules/rolldown/dist/shared/error-CU4ae_tH.mjs:110:128)\n      at #build (file:///app/node_modules/rolldown/dist/shared/rolldown-bwPoLpsE.mjs:120:26)\n      at async buildEnvironment (file:///app/node_modules/vite/dist/node/chunks/node.js:36185:66)\n      at async Object.build (file:///app/node_modules/vite/dist/node/chunks/node.js:36647:19)\n      at async Object.buildApp (file:///app/node_modules/vite/dist/node/chunks/node.js:36644:153)\n      at async CAC.<anonymous> (file:///app/node_modules/vite/dist/node/cli.js:1045:3) {\n    errors: [Getter/Setter]\n  }\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "syntax_error",
+        "excerpt": "[builtin:vite-transform] Unexpected token",
+        "file": "src/App.tsx",
+        "fix": null,
+        "line": 1,
+        "logLine": 8,
+        "message": "src/App.tsx cannot be read, line 1: Unexpected token"
+      }
+    ],
+    "name": "Vite: syntax error",
+    "output": "vite v8.4.6 building client environment for production...\ntransforming...\n✓ 15 modules transformed.\n✗ Build failed in 296ms\nerror during build:\n  Build failed with 1 error:\n  \n  [builtin:vite-transform] Unexpected token\n     ╭─[ src/App.tsx:1:11 ]\n     │\n   1 │ const a = ;\n     │           ┬  \n     │           ╰── \n  ───╯\n  \n      at aggregateBindingErrorsIntoJsError (file:///app/node_modules/rolldown/dist/shared/error-CU4ae_tH.mjs:142:18)\n      at unwrapBindingResult (file:///app/node_modules/rolldown/dist/shared/error-CU4ae_tH.mjs:110:128)\n      at #build (file:///app/node_modules/rolldown/dist/shared/rolldown-bwPoLpsE.mjs:120:26)\n      at async buildEnvironment (file:///app/node_modules/vite/dist/node/chunks/node.js:36185:66)\n      at async Object.build (file:///app/node_modules/vite/dist/node/chunks/node.js:36647:19)\n      at async Object.buildApp (file:///app/node_modules/vite/dist/node/chunks/node.js:36644:153)\n      at async CAC.<anonymous> (file:///app/node_modules/vite/dist/node/cli.js:1045:3) {\n    errors: [Getter/Setter]\n  }\nexit 1\n"
+  },
+  {
+    "expected": [
+      {
+        "code": "broken_link",
+        "excerpt": "(!) Found dead link ./nope in file index.md",
+        "file": null,
+        "fix": null,
+        "line": null,
+        "logLine": 7,
+        "message": "The page index.md links to ./nope, which does not exist, and the build stops at broken links."
+      }
+    ],
+    "name": "VitePress: broken link",
+    "output": "\n  vitepress v1.6.4\n\n- building client + server bundles...\n\n\n(!) Found dead link ./nope in file index.md\n\nIf this is expected, you can disable this check via config. Refer: https://vitepress.dev/reference/site-config#ignoredeadlinks\n\nx Build failed in 3.50s\n\u001b[31m✖\u001b[0m building client + server bundles...\nbuild error:\n[vitepress] 1 dead link(s) found.\n[vitepress] 1 dead link(s) found.\n    at Object.renderStart (file:///app/node_modules/vitepress/dist/node/chunk-D3CUZ4fa.js:45027:15)\n    at file:///app/node_modules/rollup/dist/es/shared/node-entry.js:24926:40\n    at async Promise.all (index 0)\n    at async PluginDriver.hookParallel (file:///app/node_modules/rollup/dist/es/shared/node-entry.js:24836:9)\n    at async Bundle.generate (file:///app/node_modules/rollup/dist/es/shared/node-entry.js:22902:13)\n    at async file:///app/node_modules/rollup/dist/es/shared/node-entry.js:25912:27\n    at async catchUnfinishedHookActions (file:///app/node_modules/rollup/dist/es/shared/node-entry.js:25280:16)\nexit 1\n"
+  }
+]

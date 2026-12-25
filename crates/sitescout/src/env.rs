@@ -15,13 +15,22 @@ pub const EXAMPLES: &[&str] = &[
     "env.example",
 ];
 
+/// Where the values are, on the machine of a developer. The detection never
+/// reads them; the doctor only tells which names are filled in.
+pub const REAL: &[&str] = &[
+    ".env",
+    ".env.local",
+    ".env.development",
+    ".env.development.local",
+];
+
 /// The variables of the examples in `dirs`. Their values stay out of the
 /// answer: some people put real ones there.
 pub fn variables(tree: &Tree, dirs: &[&str]) -> Vec<EnvVariable> {
     let mut out: Vec<EnvVariable> = Vec::new();
     for dir in dirs {
         for file in EXAMPLES {
-            for (name, value) in tree.text(dir, file).unwrap_or("").lines().filter_map(line) {
+            for (name, value) in lines(tree.text(dir, file).unwrap_or("")) {
                 if !out.iter().any(|v| v.name == name) {
                     out.push(EnvVariable {
                         name: name.into(),
@@ -33,6 +42,11 @@ pub fn variables(tree: &Tree, dirs: &[&str]) -> Vec<EnvVariable> {
         }
     }
     out
+}
+
+/// `NAME=value` of each line.
+pub fn lines(text: &str) -> impl Iterator<Item = (&str, &str)> {
+    text.lines().filter_map(line)
 }
 
 fn line(line: &str) -> Option<(&str, &str)> {

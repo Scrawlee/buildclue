@@ -29,4 +29,18 @@ mod _core {
     fn files_to_check(py: Python<'_>, input: &str) -> String {
         py.detach(|| sitescout_json::files_to_check(input.as_bytes()))
     }
+
+    #[pyfunction]
+    fn explain(py: Python<'_>, input: &str) -> String {
+        py.detach(|| sitescout_json::explain(input.as_bytes()))
+    }
+    #[pyfunction]
+    fn needs(py: Python<'_>, input: &str) -> String {
+        py.detach(|| sitescout_json::needs(input.as_bytes()))
+    }
+
+    #[pyfunction]
+    fn diagnose(py: Python<'_>, input: &str) -> String {
+        py.detach(|| sitescout_json::diagnose(input.as_bytes()))
+    }
 }

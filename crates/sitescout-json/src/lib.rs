@@ -6,7 +6,7 @@
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use sitescout::{Build, CheckOptions, Options, Tree};
+use sitescout::{Build, CheckOptions, Machine, Options, Tree};
 use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
@@ -18,6 +18,8 @@ struct Input<O: Default> {
     files: BTreeMap<String, String>,
     #[serde(default)]
     options: O,
+    #[serde(default)]
+    machine: Machine,
 }
 
 impl Input<Options> {
@@ -69,10 +71,33 @@ pub fn files_to_check(input: &[u8]) -> String {
     })
 }
 
-fn answer<O: Default + DeserializeOwned>(
-    input: &[u8],
-    run: impl FnOnce(Input<O>) -> Value,
-) -> String {
+/// What to look at on a machine, from `{"files", "paths", "options"}`, or `null`.
+pub fn needs(input: &[u8]) -> String {
+    answer(input, |i: Input<Options>| {
+        json!(sitescout::needs(&i.tree(), &i.options))
+    })
+}
+
+/// What keeps a project from running on a machine, from
+/// `{"files", "paths", "options", "machine"}`, or `null`.
+pub fn diagnose(input: &[u8]) -> String {
+    answer(input, |i: Input<Options>| {
+        json!(sitescout::diagnose(&i.tree(), &i.options, &i.machine))
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Output {
+    output: String,
+}
+
+/// Why a build failed, from `{"output"}`.
+pub fn explain(input: &[u8]) -> String {
+    answer(input, |i: Output| json!(sitescout::explain(&i.output)))
+}
+
+fn answer<I: DeserializeOwned>(input: &[u8], run: impl FnOnce(I) -> Value) -> String {
     match serde_json::from_slice(input) {
         Ok(input) => json!({ "ok": run(input) }),
         Err(e) => json!({ "error": e.to_string() }),

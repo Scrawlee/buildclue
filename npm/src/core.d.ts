@@ -206,6 +206,147 @@ export interface Problem {
 	files: number;
 }
 
+/** What to look at on a machine, before `diagnose`. Paths are relative to the top of the project. */
+export interface Needs {
+	/** The folder of the project the commands run in. */
+	rootDir: string;
+	commands: VersionCommand[];
+	/** Files and folders that may exist. */
+	paths: string[];
+	/** Files with the values of the environment variables. */
+	envFiles: string[];
+	/** Ports of the machine to try. */
+	ports: number[];
+}
+
+/** A command that prints its version. */
+export interface VersionCommand {
+	/** The key in `Machine.versions`. When two commands have the same, the first that exists counts. */
+	name: string;
+	program: string;
+	args: string[];
+	/**
+	 * To run in `rootDir`, where version managers read which one the project
+	 * wants. The others run anywhere else: there, they would download the
+	 * version of the project, or run a file of it.
+	 */
+	inProject: boolean;
+}
+
+/** What was found on a machine. */
+export interface Machine {
+	/** What each command printed, by name. Empty when it failed, absent when it does not exist. */
+	versions?: Record<string, string>;
+	/** Those of `Needs.paths` that exist. */
+	paths?: Iterable<string>;
+	/** The contents of `Needs.envFiles`. No value is in the answer. */
+	envFiles?: Record<string, string>;
+	/** Names of the environment variables that are set. */
+	variables?: Iterable<string>;
+	/** Those of `Needs.ports` where something answers. */
+	ports?: Iterable<number>;
+}
+
+export type FindingCode =
+	/** A tool is not installed. */
+	| 'tool_missing'
+	/** A tool is there, but does not start. */
+	| 'tool_broken'
+	/** The project, or one of its dependencies, refuses this version. */
+	| 'wrong_version'
+	/** The dependencies are not installed. */
+	| 'not_installed'
+	/** Environment variables have no value. */
+	| 'env_missing'
+	/** A database, an API... does not answer. */
+	| 'service_down'
+	/** Something else already uses the port of the development server. */
+	| 'port_busy';
+
+/** A difference between a machine and what the project needs. */
+export interface Finding {
+	code: FindingCode;
+	/** `error`: the project cannot run here. */
+	severity: 'error' | 'warning';
+	/** In English, for the person who works on the project. */
+	message: string;
+	fix: Fix | null;
+	/** The tools, variables, services or ports it is about. */
+	names: string[];
+}
+
+export type CauseCode =
+	| 'out_of_memory'
+	| 'disk_full'
+	/** The lockfile and `package.json` do not say the same. */
+	| 'lockfile_outdated'
+	| 'lockfile_missing'
+	/** Another package manager than the project's, or another version of it. */
+	| 'wrong_package_manager'
+	/** Two packages want different versions of a third one. */
+	| 'dependency_conflict'
+	| 'package_not_found'
+	| 'version_not_found'
+	/** The registry or the Git host refuses: a token is missing. */
+	| 'access_denied'
+	/** The project or a package refuses this version of Node, Ruby... */
+	| 'wrong_version'
+	/** Code for an old OpenSSL, which Node 17 and later do not have. */
+	| 'old_openssl'
+	/** The part of a package made for this system was not installed. */
+	| 'platform_package_missing'
+	/** A package has to be compiled here, and could not be. */
+	| 'native_build_failed'
+	/** No `package.json`, no `requirements.txt`...: often the wrong folder. */
+	| 'project_file_missing'
+	| 'missing_script'
+	| 'command_not_found'
+	/** A package is used, but is not in the dependencies. */
+	| 'missing_package'
+	/** A file of the project imports another one that is not there. */
+	| 'missing_import'
+	| 'missing_export'
+	| 'missing_env_variable'
+	/** `import` where `require` is expected, or the reverse. */
+	| 'module_format'
+	| 'type_error'
+	| 'lint_error'
+	| 'syntax_error'
+	/** `CI=true` makes errors of the warnings. */
+	| 'warnings_as_errors'
+	/** `window`, `document`...: they do not exist while the site is built. */
+	| 'browser_only'
+	/** The framework found links that go nowhere, and stops. */
+	| 'broken_link'
+	/** A page cannot be made before someone asks for it. */
+	| 'not_static'
+	| 'theme_missing'
+	| 'hugo_extended'
+	/** A setting of the site generator is wrong. */
+	| 'config_error'
+	/** A server did not answer. */
+	| 'network'
+	| 'permission_denied'
+	/** The code of a page failed. */
+	| 'page_error'
+	/** The first error of the output, when it is not a known one. */
+	| 'unknown';
+
+/** Why a build failed. */
+export interface Cause {
+	code: CauseCode;
+	/** In English, for the person who owns the project. */
+	message: string;
+	fix: Fix | null;
+	/** The file of the project to look at, and the line in it. */
+	file: string | null;
+	line: number | null;
+	/** The line of the output that says it, keys and passwords hidden. */
+	excerpt: string;
+	/** Where that line is, from 1. */
+	logLine: number;
+}
+
 /** Contents by path, relative to the top of the project. */
 export type Files = Record<string, string> | Map<string, string>;
 
@@ -221,6 +362,9 @@ export interface Detector {
 	filesToRead(paths: Iterable<string>, options?: Options): FileRequest[];
 	check(files: Files, options?: CheckOptions): Problem[];
 	filesToCheck(paths: Iterable<string>): FileRequest[];
+	explain(output: string): Cause[];
+	needs(files: Files, options?: DetectOptions): Needs | null;
+	diagnose(files: Files, machine: Machine, options?: DetectOptions): Finding[] | null;
 }
 
 /** For runtimes that only accept compiled modules, such as Cloudflare Workers. */

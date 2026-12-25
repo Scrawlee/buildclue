@@ -17,13 +17,19 @@ from typing import Any, Literal
 from . import _core
 
 __all__ = [
+    "Cause",
+    "CauseCode",
     "Detection",
     "Dev",
     "EnvVariable",
     "FileRequest",
+    "Finding",
+    "FindingCode",
     "Fix",
     "Framework",
     "HeaderRule",
+    "Machine",
+    "Needs",
     "PackageManager",
     "Problem",
     "ProblemCode",
@@ -31,6 +37,7 @@ __all__ = [
     "Service",
     "TestSuite",
     "Tool",
+    "VersionCommand",
     "Warning",
     "WarningCode",
     "check",
@@ -39,8 +46,12 @@ __all__ = [
     "detect_all",
     "detect_all_in_directory",
     "detect_directory",
+    "diagnose",
+    "diagnose_directory",
+    "explain",
     "files_to_check",
     "files_to_read",
+    "needs",
 ]
 
 Tool = Literal[
@@ -59,6 +70,54 @@ WarningCode = Literal[
     "rule_ignored",
 ]
 
+
+FindingCode = Literal[
+    "tool_missing",
+    "tool_broken",
+    "wrong_version",
+    "not_installed",
+    "env_missing",
+    "service_down",
+    "port_busy",
+]
+
+CauseCode = Literal[
+    "out_of_memory",
+    "disk_full",
+    "lockfile_outdated",
+    "lockfile_missing",
+    "wrong_package_manager",
+    "dependency_conflict",
+    "package_not_found",
+    "version_not_found",
+    "access_denied",
+    "wrong_version",
+    "old_openssl",
+    "platform_package_missing",
+    "native_build_failed",
+    "project_file_missing",
+    "missing_script",
+    "command_not_found",
+    "missing_package",
+    "missing_import",
+    "missing_export",
+    "missing_env_variable",
+    "module_format",
+    "type_error",
+    "lint_error",
+    "syntax_error",
+    "warnings_as_errors",
+    "browser_only",
+    "broken_link",
+    "not_static",
+    "theme_missing",
+    "hugo_extended",
+    "config_error",
+    "network",
+    "permission_denied",
+    "page_error",
+    "unknown",
+]
 
 ProblemCode = Literal[
     "no_index",
@@ -178,6 +237,82 @@ class Warning:
     """In English, for the person who owns the project."""
     fix: Fix | None = None
     """What to change in the project to solve it."""
+
+
+@dataclass(frozen=True)
+class VersionCommand:
+    """A command that prints its version."""
+
+    name: str
+    """The key in :attr:`Machine.versions`. When two commands have the same, the first that exists counts."""
+    program: str
+    args: tuple[str, ...]
+    in_project: bool
+    """To run in :attr:`Needs.root_dir`, where version managers read which one the
+    project wants. The others run anywhere else: there, they would download the
+    version of the project, or run a file of it."""
+
+
+@dataclass(frozen=True)
+class Needs:
+    """What to look at on a machine. Paths are relative to the top of the project."""
+
+    root_dir: str
+    """The folder of the project the commands run in."""
+    commands: tuple[VersionCommand, ...]
+    paths: tuple[str, ...]
+    """Files and folders that may exist."""
+    env_files: tuple[str, ...]
+    """Files with the values of the environment variables."""
+    ports: tuple[int, ...]
+    """Ports of the machine to try."""
+
+
+@dataclass(frozen=True)
+class Machine:
+    """What was found on a machine."""
+
+    versions: Mapping[str, str] = field(default_factory=dict)
+    """What each command printed, by name. Empty when it failed, absent when it does not exist."""
+    paths: Iterable[str] = ()
+    """Those of :attr:`Needs.paths` that exist."""
+    env_files: Mapping[str, str] = field(default_factory=dict, repr=False)
+    """The contents of :attr:`Needs.env_files`. No value is in the answer."""
+    variables: Iterable[str] = ()
+    """Names of the environment variables that are set."""
+    ports: Iterable[int] = ()
+    """Those of :attr:`Needs.ports` where something answers."""
+
+
+@dataclass(frozen=True)
+class Finding:
+    """A difference between a machine and what the project needs."""
+
+    code: FindingCode
+    severity: Literal["error", "warning"]
+    """``error``: the project cannot run here."""
+    message: str
+    """In English, for the person who works on the project."""
+    fix: Fix | None
+    names: tuple[str, ...]
+    """The tools, variables, services or ports it is about."""
+
+
+@dataclass(frozen=True)
+class Cause:
+    """Why a build failed."""
+
+    code: CauseCode
+    message: str
+    """In English, for the person who owns the project."""
+    fix: Fix | None
+    file: str | None
+    """The file of the project to look at."""
+    line: int | None
+    excerpt: str
+    """The line of the output that says it, keys and passwords hidden."""
+    log_line: int
+    """Where that line is, from 1."""
 
 
 @dataclass(frozen=True)
@@ -352,6 +487,89 @@ def _call(
     if tools is not None:
         options["tools"] = list(tools)
     return _answer(function, {"files": dict(files), "paths": list(paths), "options": options})
+
+
+def needs(
+    files: Mapping[str, str], *, paths: Iterable[str] = (), root: str | None = None
+) -> Needs | None:
+    """What to look at on a machine before :func:`diagnose`. ``None``: nothing looks like a site."""
+    given = {"files": dict(files), "paths": list(paths), "options": {} if root is None else {"root": root}}
+    found = _answer(_core.needs, given)
+    if found is None:
+        return None
+    return Needs(
+        root_dir=found["rootDir"],
+        commands=tuple(
+            VersionCommand(c["name"], c["program"], tuple(c["args"]), c["inProject"]) for c in found["commands"]
+        ),
+        paths=tuple(found["paths"]),
+        env_files=tuple(found["envFiles"]),
+        ports=tuple(found["ports"]),
+    )
+
+
+def diagnose(
+    files: Mapping[str, str], machine: Machine, *, paths: Iterable[str] = (), root: str | None = None
+) -> list[Finding] | None:
+    """What keeps a project from running on a machine, errors first."""
+    given = {
+        "files": dict(files),
+        "paths": list(paths),
+        "options": {} if root is None else {"root": root},
+        "machine": {
+            "versions": dict(machine.versions),
+            "paths": list(machine.paths),
+            "envFiles": dict(machine.env_files),
+            "variables": list(machine.variables),
+            "ports": list(machine.ports),
+        },
+    }
+    found = _answer(_core.diagnose, given)
+    if found is None:
+        return None
+    return [
+        Finding(
+            code=f["code"],
+            severity=f["severity"],
+            message=f["message"],
+            fix=None if f["fix"] is None else Fix(**f["fix"]),
+            names=tuple(f["names"]),
+        )
+        for f in found
+    ]
+
+
+def diagnose_directory(folder: str | os.PathLike[str], *, root: str | None = None) -> list[Finding] | None:
+    """What keeps the project of a folder from running on this machine.
+
+    Of all commands, only those that print the version of a tool are run.
+    """
+    from ._machine import inspect
+
+    files, paths = _project(folder, root)
+    needed = needs(files, paths=paths, root=root)
+    if needed is None:
+        return None
+    return diagnose(files, inspect(folder, needed), paths=paths, root=root)
+
+
+def explain(output: str) -> list[Cause]:
+    """Why a build failed, from its output: the most likely cause first.
+
+    The list is empty when nothing looks like an error.
+    """
+    return [
+        Cause(
+            code=c["code"],
+            message=c["message"],
+            fix=None if c["fix"] is None else Fix(**c["fix"]),
+            file=c["file"],
+            line=c["line"],
+            excerpt=c["excerpt"],
+            log_line=c["logLine"],
+        )
+        for c in _answer(_core.explain, {"output": output})
+    ]
 
 
 def _answer(function: Callable[[str], str], given: dict[str, Any]) -> Any:

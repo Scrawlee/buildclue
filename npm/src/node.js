@@ -1,8 +1,18 @@
 import { open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { check, detect, detectAll, filesToCheck, filesToRead } from './index.js';
+import {
+	check,
+	detect,
+	detectAll,
+	diagnose,
+	explain,
+	filesToCheck,
+	filesToRead,
+	needs,
+} from './index.js';
+import { inspect } from './machine.js';
 
-export { check, detect, detectAll, filesToCheck, filesToRead };
+export { check, detect, detectAll, diagnose, explain, filesToCheck, filesToRead, needs };
 
 export const detectDirectory = async (folder, options) => detect(...(await project(folder, options)));
 export const detectAllInDirectory = async (folder, options) =>
@@ -11,6 +21,12 @@ export const checkDirectory = async (folder, options) => {
 	// Everything counts: what is in a built folder is published.
 	const paths = await list(folder, new Set());
 	return check(await read(folder, await filesToCheck(paths)), { ...options, paths });
+};
+
+export const diagnoseDirectory = async (folder, options) => {
+	const given = await project(folder, options);
+	const needed = await needs(...given);
+	return needed && diagnose(given[0], await inspect(folder, needed), given[1]);
 };
 
 const SKIPPED = new Set(['node_modules', '.git', '.venv', 'venv', 'target', '.next', '.cache']);

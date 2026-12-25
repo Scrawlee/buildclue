@@ -6,6 +6,7 @@ use crate::path::name;
 pub struct Secret {
     pub what: &'static str,
     pub at: usize,
+    pub length: usize,
     /// The start of it, enough to find which one it is.
     pub shown: String,
 }
@@ -75,6 +76,7 @@ pub fn find(text: &str) -> Vec<Secret> {
                 out.push(Secret {
                     what,
                     at,
+                    length: prefix.len() + key.len(),
                     shown: format!("{prefix}{}...", &key[..2]),
                 });
             }
@@ -117,6 +119,10 @@ fn private_keys(text: &str, out: &mut Vec<Secret>) {
             out.push(Secret {
                 what: "A private key",
                 at,
+                // Up to its end line, or the end of the text.
+                length: text[at + 11..]
+                    .find("-----END")
+                    .map_or(text.len() - at, |i| i + 11),
                 shown: format!("-----BEGIN {title}-----"),
             });
         }
@@ -134,6 +140,7 @@ fn tokens(text: &str, out: &mut Vec<Secret>) {
             out.push(Secret {
                 what: "A Supabase service key, which skips every access rule,",
                 at,
+                length: token.len(),
                 shown: format!("{}...", &token[..12.min(token.len())]),
             });
         }
@@ -190,6 +197,7 @@ fn passwords(text: &str, out: &mut Vec<Secret>) {
                 out.push(Secret {
                     what: "The password of a database",
                     at,
+                    length: scheme.len() + end,
                     shown: format!("{scheme}...@{host}"),
                 });
             }

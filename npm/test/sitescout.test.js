@@ -12,6 +12,9 @@ import {
 	detect,
 	detectAll,
 	detectDirectory,
+	diagnose,
+	diagnoseDirectory,
+	explain,
 	filesToRead,
 } from 'sitescout/node';
 
@@ -72,6 +75,41 @@ test('from a folder of the disk', async () => {
 	assert.equal(site.installCommand, 'npm ci');
 	assert.equal(site.outputDir, 'dïst');
 	await assert.rejects(detectDirectory(join(folder, 'missing')), { code: 'ENOENT' });
+});
+
+test('failed builds shared by every language', async () => {
+	const url = new URL('../../fixtures/logs.json', import.meta.url);
+	for (const { name, output, expected } of JSON.parse(readFileSync(url))) {
+		assert.deepEqual(await explain(output), expected, name);
+	}
+});
+
+test('machines shared by every language', async () => {
+	const url = new URL('../../fixtures/machines.json', import.meta.url);
+	for (const { name, files, machine, expected } of JSON.parse(readFileSync(url))) {
+		assert.deepEqual(await diagnose(files, machine), expected, name);
+	}
+});
+
+test('this machine', async () => {
+	const project = join(folder, 'project');
+	mkdirSync(project);
+	writeFileSync(join(project, 'package.json'), '{"devDependencies":{"vite":"8"}}');
+	writeFileSync(join(project, '.env.example'), 'KEY_OF_THE_TEST=');
+	const codes = (await diagnoseDirectory(project)).map((f) => f.code);
+	assert.deepEqual(codes.filter((c) => c !== 'port_busy'), ['not_installed', 'env_missing']);
+	const { status, stdout } = spawnSync(process.execPath, [cli, 'doctor', project]);
+	assert.equal(status, 1);
+	assert.match(String(stdout), /^error {4}The dependencies are not installed\.\nfix {6}npm install\n/);
+});
+
+test('a failed build in a pipe', () => {
+	const run = (input) => spawnSync(process.execPath, [cli, 'explain'], { input });
+	const failed = run('$ vite build\nsh: 1: vite: not found\n');
+	assert.equal(failed.status, 0);
+	assert.match(String(failed.stdout), /^error {4}vite is not installed.*\nline 2 {3}sh: 1: vite: not found\n$/);
+	const fine = run('built in 412ms\n');
+	assert.deepEqual([fine.status, String(fine.stdout)], [1, 'No error found.\n']);
 });
 
 test('a built site', async () => {

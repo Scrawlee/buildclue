@@ -13,6 +13,8 @@ from sitescout.__main__ import _json
 VITE = json.dumps({"scripts": {"build": "vite build"}, "devDependencies": {"vite": "^8.0.0"}})
 FIXTURES = Path(__file__).parents[2] / "fixtures"
 CASES = json.loads((FIXTURES / "cases.json").read_text("utf-8"))
+MACHINES = json.loads((FIXTURES / "machines.json").read_text("utf-8"))
+LOGS = json.loads((FIXTURES / "logs.json").read_text("utf-8"))
 CHECKS = json.loads((FIXTURES / "checks.json").read_text("utf-8"))
 
 
@@ -64,6 +66,48 @@ def test_directory(project):
     assert sitescout.detect_all_in_directory(project) == [site]
     with pytest.raises(FileNotFoundError):
         sitescout.detect_directory(project / "missing")
+
+
+@pytest.mark.parametrize("case", LOGS, ids=lambda c: c["name"])
+def test_causes_shared_by_every_language(case):
+    found = [asdict(c) for c in sitescout.explain(case["output"])]
+    assert [{("logLine" if k == "log_line" else k): v for k, v in c.items()} for c in found] == case["expected"]
+
+
+@pytest.mark.parametrize("case", MACHINES, ids=lambda c: c["name"])
+def test_machines_shared_by_every_language(case):
+    given = case["machine"]
+    machine = sitescout.Machine(
+        versions=given.get("versions", {}),
+        paths=given.get("paths", []),
+        env_files=given.get("envFiles", {}),
+        variables=given.get("variables", []),
+        ports=given.get("ports", []),
+    )
+    found = sitescout.diagnose(case["files"], machine)
+    if case["expected"] is None:
+        assert found is None
+    else:
+        assert [{**asdict(f), "names": list(f.names)} for f in found] == case["expected"]
+
+
+def test_this_machine(tmp_path):
+    (tmp_path / "package.json").write_text('{"devDependencies":{"vite":"8"}}')
+    (tmp_path / ".env.example").write_text("KEY_OF_THE_TEST=")
+    codes = {f.code for f in sitescout.diagnose_directory(tmp_path)}
+    assert {"not_installed", "env_missing"} <= codes
+    command = [sys.executable, "-m", "sitescout", "doctor", str(tmp_path)]
+    done = subprocess.run(command, capture_output=True, text=True)
+    assert done.returncode == 1
+    assert "fix      npm install\n" in done.stdout
+
+
+def test_failed_build_in_a_pipe():
+    command = [sys.executable, "-m", "sitescout", "explain"]
+    done = subprocess.run(command, input="$ vite build\nsh: 1: vite: not found\n", capture_output=True, text=True)
+    assert done.returncode == 0
+    assert done.stdout.startswith("error    vite is not installed")
+    assert done.stdout.endswith("\nline 2   sh: 1: vite: not found\n")
 
 
 def test_built_site(tmp_path):

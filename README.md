@@ -26,7 +26,7 @@ It only reads files: nothing is installed or executed. Packages for [JavaScript]
 - **Trusts your hosting file.** `netlify.toml`, `vercel.json`, `wrangler.toml` and `firebase.json` win over guesses, then the folder a GitHub Pages workflow deploys.
 - **Warns, and says what to change**, when a framework would render on a server: the file, the setting, the package to add. Also when the site has no `index.html` or a tool is missing.
 - **Starts and tests it.** The development server with its address, and each test suite with a command that runs once and ends.
-- **Lists what to fill in**: the variables of `.env.example`, by name. A real `.env` is never read.
+- **Lists what to fill in**: the variables of `.env.example`, by name. The detection never reads a real `.env`.
 - **Finds what runs beside it**: the database or the API of `docker-compose.yml`, with their ports and the command that starts each one.
 - **Translates redirects and headers.** Those of Netlify, Vercel, Cloudflare and Firebase come out in one syntax. A rule that only one host can follow gives a warning.
 - **Shows its sources**: the file each value was read in.
@@ -59,11 +59,52 @@ Other sites are not visited, and a link that only a script makes is not seen. Ke
 
 Each problem has a `code`, a `severity` (`error` or `warning`), a `message`, the `file` and `line` of the first place, its `target`, and in how many `files` it is.
 
+## Compare a machine with a project
+
+A repository just cloned, a test machine, a CI runner: `sitescout doctor` says what is missing before anything fails.
+
+```console
+$ npx sitescout doctor
+error    package.json asks for Node >=26, and this is Node 22.24.0. Node 26 suits it.
+error    The dependencies are not installed.
+fix      npm ci
+error    Nothing answers on port 5432, where db should be.
+fix      docker compose up -d db
+warning  DATABASE_URL, API_KEY have no value: set them in .env.
+fix      cp .env.example .env
+```
+
+It looks at the tools and their versions, the package manager, the dependencies, the environment variables, the services of the Docker Compose file and the port of the development server. It exits with 1 when there is an error. The only commands it runs are those that print a version, such as `node --version`. To know which variables are filled in, it reads `.env`, and never shows a value.
+
+| | |
+|---|---|
+| JavaScript | `diagnoseDirectory('.')` from `sitescout/node` |
+| Python | `diagnose_directory(".")` |
+| Go | `DiagnoseDir(ctx, ".", Options{})` |
+| Rust | `diagnose(&tree, &options, &Machine::inspect(".", &needs(&tree, &options)?))` |
+
+For another machine, `needs` tells what to look at, and `diagnose` takes what was found.
+
+## Explain a failed build
+
+`sitescout explain` reads the output of a build that failed, and says why in one sentence:
+
+```console
+$ npm run build 2>&1 | npx sitescout explain
+error    src/main.tsx imports ./App.tsx, which is not there. Check its name: capital letters count here, not on macOS or Windows.
+         src/main.tsx:4
+line 8   [UNRESOLVED_IMPORT] Could not resolve './App.tsx' in src/main.tsx
+```
+
+It knows the usual failures of npm, pnpm, Yarn, Bun, pip, Bundler, TypeScript and the frameworks: lockfile out of date, wrong Node, missing package, script, file or environment variable, conflict of versions, not enough memory, `window` used during the build, broken links... For the others, it gives the first error of the output. Keys and passwords are hidden, and nothing is sent anywhere.
+
+`explain(output)` does the same in JavaScript, Python and Rust, `Explain(output)` in Go. Each cause has a `code`, a `message`, the `file` and `line` to look at, the `excerpt` that says it, and a `fix` when one command solves it. The most likely cause comes first.
+
 ## Who it is for
 
 - **A developer** who opens an unknown repository: what to install, what to start, at which address, which variables are missing.
-- **A tester**: the unit and end-to-end suites, what they need first, and a server to try the site by hand. Then, what is broken in the built site.
-- **A host of static sites**: the build, its result, the redirects and headers to follow, and a message its author can act on when the project is not ready.
+- **A tester**: the unit and end-to-end suites, what they need first, and a server to try the site by hand. Then, what is broken in the built site, or why the build failed.
+- **A host of static sites**: the build, its result, the redirects and headers to follow, and a message its author can act on when the project is not ready or its build fails.
 
 It does not plan servers or containers.
 

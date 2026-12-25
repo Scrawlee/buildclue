@@ -1,4 +1,4 @@
-import type { CheckOptions, Detection, Options, Problem } from './index.js';
+import type { CheckOptions, Detection, Finding, Options, Problem } from './index.js';
 
 export * from './index.js';
 
@@ -13,3 +13,9 @@ export function checkDirectory(
 	folder: string,
 	options?: Pick<CheckOptions, 'basePath'>,
 ): Promise<Problem[]>;
+
+/**
+ * What keeps the project of a folder from running on this machine, errors
+ * first. Of all commands, only those that print the version of a tool are run.
+ */
+export function diagnoseDirectory(folder: string, options?: Options): Promise<Finding[] | null>;

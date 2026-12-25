@@ -597,6 +597,21 @@ fn is_app(build: &Build) -> bool {
     build.paths.contains("200.html") || same("404.html") || pages.count() == 1
 }
 
+/// A text to show, without what is secret in it.
+pub fn hide_secrets(text: &str) -> String {
+    let mut out = text.to_string();
+    let mut found = secrets::find(text);
+    // From the end, so that the places before stay right.
+    found.sort_by_key(|s| std::cmp::Reverse(s.at));
+    for secret in found {
+        let end = secret.at + secret.length;
+        if end <= out.len() {
+            out.replace_range(secret.at..end, &secret.shown);
+        }
+    }
+    out
+}
+
 /// `{ "icons": [{ "src": "/icon.png" }] }`
 fn manifest_files(contents: &str) -> Vec<String> {
     let Some(manifest) = text::json(contents) else {

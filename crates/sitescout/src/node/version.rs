@@ -139,6 +139,37 @@ fn range(raw: &str) -> Option<Range> {
     Range::parse(raw).ok()
 }
 
+/// Who does not want a version of Node.
+pub enum Refusal {
+    /// `engines` of the project, and its file.
+    Project(String, String),
+    /// Another major than the pinned one, and the file of the pin.
+    Pin(String, String),
+    Dependency(String),
+}
+
+/// The first requirement that an exact version does not meet.
+pub fn refusal(tree: &Tree, homes: &[&str], installed: &str) -> Option<Refusal> {
+    let installed = Version::parse(installed).ok()?;
+    let refused = |raw: &String| range(raw).is_some_and(|r| !r.satisfies(&installed));
+    let required = homes.iter().find_map(|dir| {
+        let found = engines(&tree.package(dir)).into_iter().find(refused)?;
+        Some(Refusal::Project(found, join(dir, "package.json")))
+    });
+    let pin = || {
+        let (pin, file) = homes.iter().flat_map(|dir| pins(tree, dir)).next()?;
+        // Another release of the same major is fine.
+        let major = range(&installed.major().to_string())?;
+        let same = range(&pin)?.intersect(&major).is_some();
+        (!same).then_some(Refusal::Pin(pin, file))
+    };
+    let dependency = || {
+        let mut locked = homes.iter().flat_map(|dir| lock_engines(tree, dir));
+        locked.find(refused).map(Refusal::Dependency)
+    };
+    required.or_else(pin).or_else(dependency)
+}
+
 /// The one of `available` that the project pins, else the first, among those
 /// that every requirement accepts. Majors only: a machine runs the latest release of each.
 pub fn choose(
