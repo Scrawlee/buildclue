@@ -1,0 +1,7 @@
+/target
+/npm/dist
+/npm/README.md
+/npm/LICENSE
+/python/README.md
+__pycache__
+node_modules
