@@ -1,4 +1,4 @@
-package sitescout_test
+package buildclue_test
 
 import (
 	"encoding/json"
@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	sitescout "github.com/scrawlee/sitescout/go"
+	buildclue "github.com/scrawlee/buildclue/go"
 )
 
 func TestCausesSharedByEveryLanguage(t *testing.T) {
@@ -17,14 +17,14 @@ func TestCausesSharedByEveryLanguage(t *testing.T) {
 	var cases []struct {
 		Name     string
 		Output   string
-		Expected []sitescout.Cause
+		Expected []buildclue.Cause
 	}
 	if err := json.Unmarshal(text, &cases); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
-			found, err := sitescout.Explain(c.Output)
+			found, err := buildclue.Explain(c.Output)
 			if err != nil || !reflect.DeepEqual(found, c.Expected) {
 				t.Errorf("got %+v, %v\nwant %+v", found, err, c.Expected)
 			}

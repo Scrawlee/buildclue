@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
-repository = "https://github.com/Scrawlee/sitescout"
+repository = "https://github.com/Scrawlee/buildclue"
 
 [profile.wasm]
 inherits = "release"

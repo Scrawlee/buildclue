@@ -24,7 +24,7 @@ export async function createDetector(module) {
 			decoder.decode(new Uint8Array(exports.memory.buffer, at, length)),
 		);
 		exports.free(at, length);
-		if (answer.error) throw new TypeError(`sitescout: ${answer.error}`);
+		if (answer.error) throw new TypeError(`buildclue: ${answer.error}`);
 		return answer.ok;
 	}
 

@@ -1,4 +1,4 @@
-package sitescout
+package buildclue
 
 import (
 	"io/fs"

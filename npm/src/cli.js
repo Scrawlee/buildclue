@@ -12,16 +12,16 @@ import {
 
 const HELP = `Finds how to build a web project. Nothing is executed.
 
-Usage: sitescout [options] [folder]
-       sitescout check [--base <path>] [--json] [folder]
-       sitescout explain [--json] [file]
-       sitescout doctor [--json] [folder]
+Usage: buildclue [options] [folder]
+       buildclue check [--base <path>] [--json] [folder]
+       buildclue explain [--json] [file]
+       buildclue doctor [--json] [folder]
 
 check looks at a built site before it is published: missing files, broken
 links, secrets. Without a folder, it takes the output of the project here.
 
 explain reads the output of a build that failed, from a file or a pipe, and
-says why: npm run build 2>&1 | sitescout explain
+says why: npm run build 2>&1 | buildclue explain
 
 doctor compares this machine with what the project needs to run: tools and
 their versions, dependencies, environment variables, services, ports. It only
@@ -177,6 +177,6 @@ async function main() {
 }
 
 main().catch((error) => {
-	console.error(`sitescout: ${error.message}`);
+	console.error(`buildclue: ${error.message}`);
 	process.exitCode = 2;
 });

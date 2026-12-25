@@ -3,6 +3,40 @@
 version = 4
 
 [[package]]
+name = "buildclue"
+version = "0.1.0"
+dependencies = [
+ "nodejs-semver",
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
+name = "buildclue-json"
+version = "0.1.0"
+dependencies = [
+ "buildclue",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "buildclue-python"
+version = "0.1.0"
+dependencies = [
+ "buildclue-json",
+ "pyo3",
+]
+
+[[package]]
+name = "buildclue-wasm"
+version = "0.1.0"
+dependencies = [
+ "buildclue-json",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -195,40 +229,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782"
 dependencies = [
  "serde_core",
-]
-
-[[package]]
-name = "sitescout"
-version = "0.1.0"
-dependencies = [
- "nodejs-semver",
- "serde",
- "serde_json",
- "toml",
-]
-
-[[package]]
-name = "sitescout-json"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "sitescout",
-]
-
-[[package]]
-name = "sitescout-python"
-version = "0.1.0"
-dependencies = [
- "pyo3",
- "sitescout-json",
-]
-
-[[package]]
-name = "sitescout-wasm"
-version = "0.1.0"
-dependencies = [
- "sitescout-json",
 ]
 
 [[package]]

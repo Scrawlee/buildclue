@@ -1,4 +1,4 @@
-package sitescout
+package buildclue
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"github.com/tetratelabs/wazero"
 )
 
-//go:embed sitescout.wasm
+//go:embed buildclue.wasm
 var binary []byte
 
 // The module is compiled once, at the first call.
@@ -81,25 +81,25 @@ func call(name string, files map[string]string, paths []string, options map[stri
 func callWith(name string, input map[string]any, result any) error {
 	encoded, err := json.Marshal(input)
 	if err != nil {
-		return fmt.Errorf("sitescout: %w", err)
+		return fmt.Errorf("buildclue: %w", err)
 	}
 	run, err := load()
 	if err != nil {
-		return fmt.Errorf("sitescout: %w", err)
+		return fmt.Errorf("buildclue: %w", err)
 	}
 	output, err := run(context.Background(), name, encoded)
 	if err != nil {
-		return fmt.Errorf("sitescout: %w", err)
+		return fmt.Errorf("buildclue: %w", err)
 	}
 	var answer struct {
 		OK    json.RawMessage `json:"ok"`
 		Error string          `json:"error"`
 	}
 	if err := json.Unmarshal(output, &answer); err != nil {
-		return fmt.Errorf("sitescout: %w", err)
+		return fmt.Errorf("buildclue: %w", err)
 	}
 	if answer.Error != "" {
-		return fmt.Errorf("sitescout: %s", answer.Error)
+		return fmt.Errorf("buildclue: %s", answer.Error)
 	}
 	return json.Unmarshal(answer.OK, result)
 }

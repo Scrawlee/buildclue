@@ -3,7 +3,7 @@ requires = ["maturin>=1.9,<2"]
 build-backend = "maturin"
 
 [project]
-name = "sitescout"
+name = "buildclue"
 description = "Finds how to build a web project: framework, install and build commands, output folder, Node version"
 readme = "../README.md"
 requires-python = ">=3.10"
@@ -14,12 +14,12 @@ classifiers = ["Programming Language :: Python :: 3", "Programming Language :: R
 dynamic = ["version"]
 
 [project.urls]
-Repository = "https://github.com/Scrawlee/sitescout"
+Repository = "https://github.com/Scrawlee/buildclue"
 
 [project.scripts]
-sitescout = "sitescout.__main__:main"
+buildclue = "buildclue.__main__:main"
 
 [tool.maturin]
-manifest-path = "../crates/sitescout-python/Cargo.toml"
-module-name = "sitescout._core"
+manifest-path = "../crates/buildclue-python/Cargo.toml"
+module-name = "buildclue._core"
 python-source = "."

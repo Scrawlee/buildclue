@@ -1,4 +1,4 @@
-module github.com/scrawlee/sitescout/go
+module github.com/scrawlee/buildclue/go
 
 go 1.25.0
 

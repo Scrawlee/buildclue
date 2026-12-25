@@ -48,4 +48,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install . pytest mypy
         working-directory: python
-      - run: pytest --import-mode=importlib python/tests && mypy --strict -p sitescout
+      - run: pytest --import-mode=importlib python/tests && mypy --strict -p buildclue

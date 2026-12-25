@@ -1,9 +1,9 @@
-# sitescout
+# buildclue
 
 Give it a repository, it tells you how to build, run and test the site inside: which folder, which framework, which commands, where the result lands, which Node version.
 
 ```console
-$ npx sitescout ~/code/acme
+$ npx buildclue ~/code/acme
 Vite
   folder   .
   install  corepack enable && pnpm install --frozen-lockfile
@@ -33,10 +33,10 @@ It only reads files: nothing is installed or executed. Packages for [JavaScript]
 
 ## Check a built site
 
-A build that succeeds can still make a broken site. `sitescout check` looks at the folder before it is published:
+A build that succeeds can still make a broken site. `buildclue check` looks at the folder before it is published:
 
 ```console
-$ npm run build && npx sitescout check
+$ npm run build && npx buildclue check
 error    /logo.PNG is named logo.png: capital letters count on a web server.
          index.html:12 (and 8 more)
 error    A link goes to /pricing, which is not in the site.
@@ -52,7 +52,7 @@ Other sites are not visited, and a link that only a script makes is not seen. Ke
 
 | | |
 |---|---|
-| JavaScript | `checkDirectory('dist', { basePath })` from `sitescout/node`, `check(files, { paths, basePath })` |
+| JavaScript | `checkDirectory('dist', { basePath })` from `buildclue/node`, `check(files, { paths, basePath })` |
 | Python | `check_directory("dist", base_path=...)`, `check(files, paths=...)` |
 | Go | `CheckDir("dist", CheckOptions{})`, `CheckFS`, `Check` |
 | Rust | `check(&Build::read_dir("dist")?, &CheckOptions::default())` |
@@ -61,10 +61,10 @@ Each problem has a `code`, a `severity` (`error` or `warning`), a `message`, the
 
 ## Compare a machine with a project
 
-A repository just cloned, a test machine, a CI runner: `sitescout doctor` says what is missing before anything fails.
+A repository just cloned, a test machine, a CI runner: `buildclue doctor` says what is missing before anything fails.
 
 ```console
-$ npx sitescout doctor
+$ npx buildclue doctor
 error    package.json asks for Node >=26, and this is Node 22.24.0. Node 26 suits it.
 error    The dependencies are not installed.
 fix      npm ci
@@ -78,7 +78,7 @@ It looks at the tools and their versions, the package manager, the dependencies,
 
 | | |
 |---|---|
-| JavaScript | `diagnoseDirectory('.')` from `sitescout/node` |
+| JavaScript | `diagnoseDirectory('.')` from `buildclue/node` |
 | Python | `diagnose_directory(".")` |
 | Go | `DiagnoseDir(ctx, ".", Options{})` |
 | Rust | `diagnose(&tree, &options, &Machine::inspect(".", &needs(&tree, &options)?))` |
@@ -87,10 +87,10 @@ For another machine, `needs` tells what to look at, and `diagnose` takes what wa
 
 ## Explain a failed build
 
-`sitescout explain` reads the output of a build that failed, and says why in one sentence:
+`buildclue explain` reads the output of a build that failed, and says why in one sentence:
 
 ```console
-$ npm run build 2>&1 | npx sitescout explain
+$ npm run build 2>&1 | npx buildclue explain
 error    src/main.tsx imports ./App.tsx, which is not there. Check its name: capital letters count here, not on macOS or Windows.
          src/main.tsx:4
 line 8   [UNRESOLVED_IMPORT] Could not resolve './App.tsx' in src/main.tsx
@@ -111,11 +111,11 @@ It does not plan servers or containers.
 ## JavaScript
 
 ```sh
-npm install sitescout
+npm install buildclue
 ```
 
 ```js
-import { detectDirectory } from 'sitescout/node';
+import { detectDirectory } from 'buildclue/node';
 
 const site = await detectDirectory('./my-project');
 site.framework.id;  // 'astro'
@@ -126,7 +126,7 @@ site.outputDir;     // 'dist'
 It has no dependencies: the code is WebAssembly, which runs the same on every system. In a browser or at the edge, give the contents of the files:
 
 ```js
-import { detect } from 'sitescout';
+import { detect } from 'buildclue';
 
 const site = await detect({ 'package.json': '...', 'vite.config.ts': '...' });
 ```
@@ -134,7 +134,7 @@ const site = await detect({ 'package.json': '...', 'vite.config.ts': '...' });
 For a remote repository, one listing and a few reads are enough:
 
 ```js
-import { detect, filesToRead } from 'sitescout';
+import { detect, filesToRead } from 'buildclue';
 
 const paths = await listRepository();
 const files = {};
@@ -145,8 +145,8 @@ const site = await detect(files, { paths });
 Runtimes that only accept compiled modules, such as Cloudflare Workers, load it themselves:
 
 ```js
-import module from 'sitescout/sitescout.wasm';
-import { createDetector } from 'sitescout/core';
+import module from 'buildclue/buildclue.wasm';
+import { createDetector } from 'buildclue/core';
 
 const { detect } = await createDetector(module);
 ```
@@ -154,13 +154,13 @@ const { detect } = await createDetector(module);
 ## Python
 
 ```sh
-pip install sitescout
+pip install buildclue
 ```
 
 ```python
-import sitescout
+import buildclue
 
-site = sitescout.detect_directory("./my-project")
+site = buildclue.detect_directory("./my-project")
 site.framework.id   # 'astro'
 site.build_command  # 'npm run build'
 site.output_dir     # 'dist'
@@ -171,14 +171,14 @@ site.output_dir     # 'dist'
 ## Go
 
 ```sh
-go get github.com/scrawlee/sitescout/go
+go get github.com/scrawlee/buildclue/go
 ```
 
 ```go
-import sitescout "github.com/scrawlee/sitescout/go"
+import buildclue "github.com/scrawlee/buildclue/go"
 
-site, err := sitescout.DetectDir("./my-project", sitescout.Options{})
-if errors.Is(err, sitescout.ErrNoSite) {
+site, err := buildclue.DetectDir("./my-project", buildclue.Options{})
+if errors.Is(err, buildclue.ErrNoSite) {
 	// Nothing to build here.
 }
 fmt.Println(site.BuildCommand) // npm run build
@@ -189,11 +189,11 @@ fmt.Println(site.BuildCommand) // npm run build
 ## Rust
 
 ```sh
-cargo add sitescout --no-default-features --features fs
+cargo add buildclue --no-default-features --features fs
 ```
 
 ```rust
-use sitescout::{Options, Tree, detect};
+use buildclue::{Options, Tree, detect};
 
 let tree = Tree::read_dir("./my-project")?;
 if let Some(site) = detect(&tree, &Options::default()) {
@@ -205,7 +205,7 @@ if let Some(site) = detect(&tree, &Options::default()) {
 
 ## Any other language
 
-`sitescout --json <folder>` prints the result as one object, and exits with 1 when there is no site.
+`buildclue --json <folder>` prints the result as one object, and exits with 1 when there is no site.
 
 ## The result
 
@@ -243,7 +243,7 @@ The names are those of JavaScript and of the JSON; Python and Rust write `projec
 
 ## Running the commands
 
-The commands come from the project: its scripts and hosting files are code its author wrote. sitescout quotes the names and folders it adds, but running the result is running that project. Do it in a sandbox.
+The commands come from the project: its scripts and hosting files are code its author wrote. buildclue quotes the names and folders it adds, but running the result is running that project. Do it in a sandbox.
 
 ## What it recognises
 
@@ -255,7 +255,7 @@ The output folder was checked on real builds (Node 22, December 2026) for Analog
 
 ## Contributing
 
-A wrong answer is a bug: open an issue with the output of `sitescout --json` and the config files involved. A framework is usually one line in `crates/sitescout/src/node/frameworks.rs` and one test.
+A wrong answer is a bug: open an issue with the output of `buildclue --json` and the config files involved. A framework is usually one line in `crates/buildclue/src/node/frameworks.rs` and one test.
 
 ```sh
 cargo test                                        # the detection

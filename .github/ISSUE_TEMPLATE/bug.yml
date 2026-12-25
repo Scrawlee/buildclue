@@ -6,7 +6,7 @@ body:
     attributes:
       value: >-
         Issues are public: leave out keys, passwords and private code.
-        A vulnerability is reported [in private](https://github.com/Scrawlee/sitescout/security/advisories/new).
+        A vulnerability is reported [in private](https://github.com/Scrawlee/buildclue/security/advisories/new).
   - type: dropdown
     id: package
     attributes:
@@ -18,7 +18,7 @@ body:
     id: version
     attributes:
       label: Version
-      placeholder: sitescout 0.1.0
+      placeholder: buildclue 0.1.0
     validations:
       required: true
   - type: textarea
@@ -31,7 +31,7 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: What sitescout says, and what you expected
-      description: The output of `sitescout --json`, or of `check`, `explain` or `doctor`
+      label: What buildclue says, and what you expected
+      description: The output of `buildclue --json`, or of `check`, `explain` or `doctor`
     validations:
       required: true

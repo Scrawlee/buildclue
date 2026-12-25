@@ -1,4 +1,4 @@
-package sitescout_test
+package buildclue_test
 
 import (
 	"encoding/json"
@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	sitescout "github.com/scrawlee/sitescout/go"
+	buildclue "github.com/scrawlee/buildclue/go"
 )
 
 func TestMachinesSharedByEveryLanguage(t *testing.T) {
@@ -20,17 +20,17 @@ func TestMachinesSharedByEveryLanguage(t *testing.T) {
 	var cases []struct {
 		Name     string
 		Files    map[string]string
-		Machine  sitescout.Machine
-		Expected []sitescout.Finding
+		Machine  buildclue.Machine
+		Expected []buildclue.Finding
 	}
 	if err := json.Unmarshal(text, &cases); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
-			found, err := sitescout.Diagnose(c.Files, nil, c.Machine, sitescout.Options{})
+			found, err := buildclue.Diagnose(c.Files, nil, c.Machine, buildclue.Options{})
 			if c.Expected == nil {
-				if !errors.Is(err, sitescout.ErrNoSite) {
+				if !errors.Is(err, buildclue.ErrNoSite) {
 					t.Errorf("got %v", err)
 				}
 			} else if err != nil || !reflect.DeepEqual(found, c.Expected) {
@@ -50,12 +50,12 @@ func TestDiagnoseDir(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	findings, err := sitescout.DiagnoseDir(t.Context(), dir, sitescout.Options{})
+	findings, err := buildclue.DiagnoseDir(t.Context(), dir, buildclue.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, code := range []sitescout.FindingCode{sitescout.NotInstalled, sitescout.EnvMissing} {
-		if !slices.ContainsFunc(findings, func(f sitescout.Finding) bool { return f.Code == code }) {
+	for _, code := range []buildclue.FindingCode{buildclue.NotInstalled, buildclue.EnvMissing} {
+		if !slices.ContainsFunc(findings, func(f buildclue.Finding) bool { return f.Code == code }) {
 			t.Errorf("no %s in %+v", code, findings)
 		}
 	}
