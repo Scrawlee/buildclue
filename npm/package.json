@@ -1,0 +1,23 @@
+{
+  "name": "sitescout",
+  "version": "0.1.0",
+  "description": "Finds how to build a web project: framework, install and build commands, output folder, Node version",
+  "keywords": ["detect", "framework", "build", "static-site", "hosting", "deploy", "monorepo"],
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": { "node": ">=20" },
+  "bin": { "sitescout": "src/cli.js" },
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./node": { "types": "./src/node.d.ts", "default": "./src/node.js" },
+    "./core": { "types": "./src/core.d.ts", "default": "./src/core.js" },
+    "./sitescout.wasm": "./dist/sitescout.wasm"
+  },
+  "files": ["src", "dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test",
+    "prepack": "npm run build"
+  }
+}

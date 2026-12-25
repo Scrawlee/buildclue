@@ -3,7 +3,7 @@
 Give it a repository, it tells you how to build, run and test the site inside: which folder, which framework, which commands, where the result lands, which Node version.
 
 ```console
-$ sitescout ~/code/acme
+$ npx sitescout ~/code/acme
 Vite
   folder   .
   install  corepack enable && pnpm install --frozen-lockfile
@@ -36,6 +36,49 @@ It only reads files: nothing is installed or executed. It is a [Rust](#rust) cra
 - **A host of static sites**: the build, its result, and a message its author can act on when the project is not ready.
 
 It does not plan servers or containers.
+
+## JavaScript
+
+```sh
+npm install sitescout
+```
+
+```js
+import { detectDirectory } from 'sitescout/node';
+
+const site = await detectDirectory('./my-project');
+site.framework.id;  // 'astro'
+site.buildCommand;  // 'npm run build'
+site.outputDir;     // 'dist'
+```
+
+It has no dependencies: the code is WebAssembly, which runs the same on every system. In a browser or at the edge, give the contents of the files:
+
+```js
+import { detect } from 'sitescout';
+
+const site = await detect({ 'package.json': '...', 'vite.config.ts': '...' });
+```
+
+For a remote repository, one listing and a few reads are enough:
+
+```js
+import { detect, filesToRead } from 'sitescout';
+
+const paths = await listRepository();
+const files = {};
+for (const { path } of await filesToRead(paths)) files[path] = await readFile(path);
+const site = await detect(files, { paths });
+```
+
+Runtimes that only accept compiled modules, such as Cloudflare Workers, load it themselves:
+
+```js
+import module from 'sitescout/sitescout.wasm';
+import { createDetector } from 'sitescout/core';
+
+const { detect } = await createDetector(module);
+```
 
 ## Rust
 
@@ -107,7 +150,10 @@ A wrong answer is a bug: open an issue with the output of `sitescout --json` and
 
 ```sh
 cargo test                                        # the detection
+(cd npm && npm run build && npm test)
 ```
+
+`fixtures/cases.json` holds answers that every language must give. After a change that is meant to alter them: `UPDATE_FIXTURES=1 cargo test`.
 
 ## License
 

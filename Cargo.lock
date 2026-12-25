@@ -127,6 +127,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "sitescout-json"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sitescout",
+]
+
+[[package]]
+name = "sitescout-wasm"
+version = "0.1.0"
+dependencies = [
+ "sitescout-json",
+]
+
+[[package]]
 name = "smallvec"
 version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"

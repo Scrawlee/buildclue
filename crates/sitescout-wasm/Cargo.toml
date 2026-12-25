@@ -1,0 +1,14 @@
+[package]
+name = "sitescout-wasm"
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+# Its `free` would replace the one of the system in a test program.
+test = false
+
+[dependencies]
+sitescout-json = { path = "../sitescout-json" }

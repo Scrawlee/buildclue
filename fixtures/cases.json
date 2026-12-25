@@ -1,0 +1,521 @@
+[
+  {
+    "expected": [
+      {
+        "basePath": null,
+        "buildCommand": "pnpm run build",
+        "confidence": "high",
+        "dev": {
+          "command": "pnpm exec vite dev",
+          "url": "http://localhost:5173/"
+        },
+        "env": [],
+        "framework": {
+          "id": "vite",
+          "name": "Vite"
+        },
+        "hostingFile": null,
+        "installCommand": "corepack enable && pnpm install --frozen-lockfile",
+        "nodeVersion": 24,
+        "outputDir": "dist",
+        "packageManager": {
+          "name": "pnpm",
+          "version": null
+        },
+        "projectDir": "",
+        "rootDir": "",
+        "sources": {
+          "buildCommand": "package.json",
+          "installCommand": "pnpm-lock.yaml"
+        },
+        "tests": [],
+        "tools": [
+          "node"
+        ],
+        "warnings": []
+      }
+    ],
+    "files": {
+      "index.html": "",
+      "package.json": "{\"scripts\": {\"build\": \"vite build\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}}"
+    },
+    "name": "vite",
+    "options": {},
+    "paths": [
+      "pnpm-lock.yaml"
+    ]
+  },
+  {
+    "expected": [
+      {
+        "basePath": null,
+        "buildCommand": "yarn workspace @acme/web run build",
+        "confidence": "high",
+        "dev": {
+          "command": "cd apps/web && yarn vite dev",
+          "url": "http://localhost:5173/"
+        },
+        "env": [],
+        "framework": {
+          "id": "vite",
+          "name": "Vite"
+        },
+        "hostingFile": null,
+        "installCommand": "corepack enable && yarn install --frozen-lockfile",
+        "nodeVersion": 22,
+        "outputDir": "apps/web/dist",
+        "packageManager": {
+          "name": "yarn",
+          "version": null
+        },
+        "projectDir": "apps/web",
+        "rootDir": "",
+        "sources": {
+          "buildCommand": "apps/web/package.json",
+          "installCommand": "yarn.lock"
+        },
+        "tests": [],
+        "tools": [
+          "node"
+        ],
+        "warnings": []
+      },
+      {
+        "basePath": null,
+        "buildCommand": "yarn workspace docs run build",
+        "confidence": "high",
+        "dev": {
+          "command": "cd apps/docs && yarn astro dev",
+          "url": "http://localhost:4321/"
+        },
+        "env": [],
+        "framework": {
+          "id": "astro",
+          "name": "Astro"
+        },
+        "hostingFile": null,
+        "installCommand": "corepack enable && yarn install --frozen-lockfile",
+        "nodeVersion": 22,
+        "outputDir": "apps/docs/dist",
+        "packageManager": {
+          "name": "yarn",
+          "version": null
+        },
+        "projectDir": "apps/docs",
+        "rootDir": "",
+        "sources": {
+          "buildCommand": "apps/docs/package.json",
+          "installCommand": "yarn.lock"
+        },
+        "tests": [],
+        "tools": [
+          "node"
+        ],
+        "warnings": []
+      }
+    ],
+    "files": {
+      "apps/docs/package.json": "{\"name\": \"docs\", \"scripts\": {\"build\": \"astro build\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "apps/web/package.json": "{\"name\": \"@acme/web\", \"scripts\": {\"build\": \"vite build\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}}",
+      "package.json": "{\"workspaces\": [\"apps/*\"]}",
+      "yarn.lock": ""
+    },
+    "name": "monorepo",
+    "options": {
+      "nodeVersions": [
+        22
+      ]
+    },
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "basePath": null,
+        "buildCommand": ". .venv/bin/activate && mkdocs build",
+        "confidence": "high",
+        "dev": {
+          "command": ". .venv/bin/activate && mkdocs serve",
+          "url": "http://localhost:8000/"
+        },
+        "env": [],
+        "framework": {
+          "id": "mkdocs",
+          "name": "MkDocs"
+        },
+        "hostingFile": null,
+        "installCommand": "python3 -m venv .venv && . .venv/bin/activate && pip install mkdocs",
+        "nodeVersion": null,
+        "outputDir": "été",
+        "packageManager": null,
+        "projectDir": "docs",
+        "rootDir": "docs",
+        "sources": {},
+        "tests": [],
+        "tools": [
+          "python"
+        ],
+        "warnings": []
+      }
+    ],
+    "files": {
+      "docs/mkdocs.yml": "site_dir: été\n",
+      "package.json": "{\"scripts\": {\"build\": \"vite build\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}}"
+    },
+    "name": "chosen folder",
+    "options": {
+      "root": "docs"
+    },
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "basePath": null,
+        "buildCommand": "npm run build",
+        "confidence": "medium",
+        "dev": {
+          "command": "npx vite dev",
+          "url": "http://localhost:5173/"
+        },
+        "env": [],
+        "framework": {
+          "id": "vite",
+          "name": "Vite"
+        },
+        "hostingFile": null,
+        "installCommand": "npm install",
+        "nodeVersion": 24,
+        "outputDir": "dist",
+        "packageManager": {
+          "name": "npm",
+          "version": null
+        },
+        "projectDir": "",
+        "rootDir": "",
+        "sources": {
+          "buildCommand": "package.json"
+        },
+        "tests": [],
+        "tools": [
+          "node"
+        ],
+        "warnings": [
+          {
+            "code": "tool_unavailable",
+            "fix": null,
+            "message": "Bun is not available here: npm installs from package.json, without the versions bun.lock holds."
+          }
+        ]
+      }
+    ],
+    "files": {
+      "package.json": "{\"scripts\": {\"build\": \"vite build\"}, \"devDependencies\": {\"vite\": \"^8.0.0\"}}"
+    },
+    "name": "missing tool",
+    "options": {
+      "tools": [
+        "node"
+      ]
+    },
+    "paths": [
+      "bun.lock"
+    ]
+  },
+  {
+    "expected": [
+      {
+        "basePath": null,
+        "buildCommand": "npm run build",
+        "confidence": "medium",
+        "dev": {
+          "command": "npx next dev",
+          "url": "http://localhost:3000/"
+        },
+        "env": [],
+        "framework": {
+          "id": "nextjs",
+          "name": "Next.js"
+        },
+        "hostingFile": null,
+        "installCommand": "npm install",
+        "nodeVersion": 24,
+        "outputDir": "out",
+        "packageManager": {
+          "name": "npm",
+          "version": null
+        },
+        "projectDir": "",
+        "rootDir": "",
+        "sources": {
+          "buildCommand": "package.json"
+        },
+        "tests": [],
+        "tools": [
+          "node"
+        ],
+        "warnings": [
+          {
+            "code": "needs_static_config",
+            "fix": {
+              "code": "output: 'export'",
+              "command": null,
+              "file": "next.config.ts"
+            },
+            "message": "Next.js runs on a server: a static export leaves out its server features."
+          },
+          {
+            "code": "node_pin_ignored",
+            "fix": null,
+            "message": "The project asks for Node 18, which is not available or not accepted by its dependencies: Node 24 suits them."
+          }
+        ]
+      }
+    ],
+    "files": {
+      ".nvmrc": "18",
+      "package.json": "{\"scripts\": {\"build\": \"next build\"}, \"dependencies\": {\"next\": \"16\"}}"
+    },
+    "name": "server framework",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "basePath": null,
+        "buildCommand": "make",
+        "confidence": "high",
+        "dev": null,
+        "env": [],
+        "framework": {
+          "id": "custom",
+          "name": "Custom build"
+        },
+        "hostingFile": "netlify.toml",
+        "installCommand": null,
+        "nodeVersion": null,
+        "outputDir": "",
+        "packageManager": null,
+        "projectDir": "",
+        "rootDir": "",
+        "sources": {
+          "buildCommand": "netlify.toml",
+          "outputDir": "netlify.toml"
+        },
+        "tests": [],
+        "tools": [],
+        "warnings": []
+      }
+    ],
+    "files": {
+      "netlify.toml": "[build]\ncommand = \"make\"\npublish = \".\"\n"
+    },
+    "name": "hosting file",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "basePath": "/docs/",
+        "buildCommand": "hugo --gc --minify",
+        "confidence": "high",
+        "dev": {
+          "command": "hugo server",
+          "url": "http://localhost:1313/docs/"
+        },
+        "env": [],
+        "framework": {
+          "id": "hugo",
+          "name": "Hugo"
+        },
+        "hostingFile": null,
+        "installCommand": null,
+        "nodeVersion": null,
+        "outputDir": "public",
+        "packageManager": null,
+        "projectDir": "",
+        "rootDir": "",
+        "sources": {},
+        "tests": [],
+        "tools": [
+          "hugo"
+        ],
+        "warnings": []
+      }
+    ],
+    "files": {
+      "hugo.toml": "baseURL = 'https://x.org/docs/'"
+    },
+    "name": "base path",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "basePath": null,
+        "buildCommand": null,
+        "confidence": "high",
+        "dev": null,
+        "env": [],
+        "framework": {
+          "id": "static",
+          "name": "Static files"
+        },
+        "hostingFile": null,
+        "installCommand": null,
+        "nodeVersion": null,
+        "outputDir": null,
+        "packageManager": null,
+        "projectDir": "",
+        "rootDir": "",
+        "sources": {},
+        "tests": [],
+        "tools": [],
+        "warnings": []
+      }
+    ],
+    "files": {
+      "index.html": "<h1>x</h1>"
+    },
+    "name": "plain files",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "basePath": null,
+        "buildCommand": "npm run build",
+        "confidence": "high",
+        "dev": null,
+        "env": [],
+        "framework": {
+          "id": "node",
+          "name": "Node.js"
+        },
+        "hostingFile": null,
+        "installCommand": "npm install",
+        "nodeVersion": 24,
+        "outputDir": "",
+        "packageManager": {
+          "name": "npm",
+          "version": null
+        },
+        "projectDir": "",
+        "rootDir": "",
+        "sources": {
+          "buildCommand": "package.json"
+        },
+        "tests": [],
+        "tools": [
+          "node"
+        ],
+        "warnings": []
+      }
+    ],
+    "files": {
+      "index.html": "",
+      "package.json": "{\"scripts\": {\"build\": \"tsc\"}}"
+    },
+    "name": "page next to a build",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [],
+    "files": {
+      "README.md": "x"
+    },
+    "name": "nothing",
+    "options": {},
+    "paths": []
+  },
+  {
+    "expected": [
+      {
+        "basePath": null,
+        "buildCommand": "npm run build",
+        "confidence": "medium",
+        "dev": {
+          "command": "npm run dev",
+          "url": "http://localhost:3100/"
+        },
+        "env": [
+          {
+            "file": ".env.example",
+            "hasExample": true,
+            "name": "API_URL"
+          },
+          {
+            "file": ".env.example",
+            "hasExample": false,
+            "name": "API_KEY"
+          }
+        ],
+        "framework": {
+          "id": "nextjs",
+          "name": "Next.js"
+        },
+        "hostingFile": null,
+        "installCommand": "npm ci",
+        "nodeVersion": 24,
+        "outputDir": "out",
+        "packageManager": {
+          "name": "npm",
+          "version": null
+        },
+        "projectDir": "",
+        "rootDir": "",
+        "sources": {
+          "buildCommand": "package.json",
+          "installCommand": "package-lock.json",
+          "nodeVersion": ".nvmrc"
+        },
+        "tests": [
+          {
+            "command": "npm run test",
+            "id": "vitest",
+            "kind": "unit",
+            "name": "Vitest",
+            "setupCommand": null
+          },
+          {
+            "command": "npm run e2e",
+            "id": "playwright",
+            "kind": "end-to-end",
+            "name": "Playwright",
+            "setupCommand": "npx playwright install"
+          }
+        ],
+        "tools": [
+          "node"
+        ],
+        "warnings": [
+          {
+            "code": "needs_static_config",
+            "fix": {
+              "code": "output: 'export'",
+              "command": null,
+              "file": "next.config.mjs"
+            },
+            "message": "Next.js runs on a server: a static export leaves out its server features."
+          }
+        ]
+      }
+    ],
+    "files": {
+      ".env.example": "API_URL=https://api.example\nAPI_KEY=\n",
+      ".nvmrc": "24",
+      "next.config.mjs": "export default {}",
+      "package.json": "{\"scripts\": {\"dev\": \"next dev -p 3100\", \"build\": \"next build\", \"test\": \"vitest run\", \"e2e\": \"playwright test\"}, \"dependencies\": {\"next\": \"16\"}, \"devDependencies\": {\"vitest\": \"4\", \"@playwright/test\": \"1\"}}"
+    },
+    "name": "dev, tests, env and sources",
+    "options": {},
+    "paths": [
+      "package-lock.json"
+    ]
+  }
+]
