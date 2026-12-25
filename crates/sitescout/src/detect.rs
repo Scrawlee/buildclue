@@ -2,7 +2,7 @@
 
 use crate::model::{Confidence, Detection, Options, Tool, WarningCode};
 use crate::tree::{Tree, clean};
-use crate::{generators, node, rank};
+use crate::{generators, hosting, node, rank};
 
 /// The site of a project: the folder [`Options::root`] names, or the best
 /// one found. `None`: nothing that looks like a site.
@@ -43,8 +43,13 @@ fn all(tree: &Tree, options: &Options) -> Vec<Detection> {
     out
 }
 
-/// The project in `dir`.
+/// The project in `dir`, a hosting file included.
 fn project(tree: &Tree, dir: &str, options: &Options) -> Option<Detection> {
+    hosting::detect(tree, dir, options).or_else(|| local(tree, dir, options))
+}
+
+/// The project in `dir` from its own files.
+pub(crate) fn local(tree: &Tree, dir: &str, options: &Options) -> Option<Detection> {
     let generator = generators::detect(tree, dir);
     let node = node::detect(tree, dir, options);
     match (generator, node) {

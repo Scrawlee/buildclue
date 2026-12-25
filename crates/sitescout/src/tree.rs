@@ -159,10 +159,16 @@ fn in_docs_config(path: &str) -> bool {
     matches!(name(parent(path)), ".vitepress" | ".vuepress") && stem(name(path)) == Some("config")
 }
 
+/// A GitHub Actions workflow.
+fn is_workflow(path: &str) -> bool {
+    parent(path) == ".github/workflows" && matches!(path.rsplit('.').next(), Some("yml" | "yaml"))
+}
+
 /// A file worth reading, by its name.
 fn relevant(path: &str) -> bool {
     let file = name(path);
     FILES.contains(&file)
+        || is_workflow(path)
         || LOCKFILES.contains(&file)
         || stem(file).is_some_and(|s| CONFIGS.contains(&s))
         || file.ends_with(".csproj")
@@ -257,7 +263,8 @@ impl Tree {
             let above = ancestors(dir)
                 .flat_map(|up| INHERITED.iter().map(move |n| join(up, n)))
                 .filter_map(|p| self.path(&p));
-            for p in own.chain(nested).chain(docs).chain(above) {
+            let workflows = self.under(".github/workflows").filter(|p| is_workflow(p));
+            for p in own.chain(nested).chain(docs).chain(above).chain(workflows) {
                 if !out.contains(&p) && !PRESENCE_ONLY.contains(&name(p)) {
                     out.push(p);
                 }
@@ -376,6 +383,13 @@ impl Tree {
 
     pub(crate) fn package(&self, dir: &str) -> Value {
         self.json(dir, "package.json").unwrap_or(Value::Null)
+    }
+
+    /// The GitHub Actions workflows, with their contents.
+    pub(crate) fn workflows(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.under(".github/workflows")
+            .filter(|p| is_workflow(p))
+            .filter_map(|p| Some((p, self.files.get(p)?.as_str())))
     }
 
     /// The path of the config file `stem`, when there is one.

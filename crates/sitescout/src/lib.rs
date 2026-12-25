@@ -23,6 +23,7 @@
 
 mod detect;
 mod generators;
+mod hosting;
 mod js;
 mod model;
 mod node;

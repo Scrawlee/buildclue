@@ -693,6 +693,84 @@ fn angular() {
 }
 
 #[test]
+fn hosting_files() {
+    let json = r#"{"scripts":{"build":"vite build","build:prod":"vite build --mode x"},"devDependencies":{"vite":"8"}}"#;
+    let d = site(&[
+        (
+            "netlify.toml",
+            "[build]\nbase = \"site\"\npublish = \"site/public\" # there\ncommand = \"npm run build:prod\"\n[build.environment]\nNODE_VERSION = \"20\"\n",
+        ),
+        ("site/package.json", json),
+        ("site/package-lock.json", "{}"),
+    ]);
+    assert_eq!(d.root_dir, "site");
+    assert_eq!(d.build_command.as_deref(), Some("npm run build:prod"));
+    assert_eq!(d.install_command.as_deref(), Some("npm ci"));
+    assert_eq!(d.output_dir.as_deref(), Some("public"));
+    assert_eq!(d.node_version, Some(20));
+    assert_eq!(d.framework.id, "vite");
+    assert_eq!(d.hosting_file.as_deref(), Some("netlify.toml"));
+    for (file, contents, out) in [
+        ("vercel.json", r#"{"outputDirectory":"www"}"#, "www"),
+        (
+            "wrangler.jsonc",
+            "{ // Workers\n \"assets\": { \"directory\": \"./www/\" }, }",
+            "www",
+        ),
+        ("wrangler.toml", "pages_build_output_dir = \"www\"", "www"),
+        ("firebase.json", r#"{"hosting":[{"public":"www"}]}"#, "www"),
+        // Nothing about the build, or a server's own folder.
+        ("vercel.json", r#"{"rewrites":[]}"#, "dist"),
+        ("netlify.toml", "[build]\npublish = \".next\"", "dist"),
+        ("netlify.toml", "not toml", "dist"),
+    ] {
+        let d = site(&[("package.json", json), (file, contents)]);
+        assert_eq!(d.output_dir.as_deref(), Some(out), "{file} {contents}");
+        assert_eq!(d.hosting_file.is_some(), out == "www");
+        assert_eq!(d.build_command.as_deref(), Some("npm run build"));
+    }
+    // Only a hosting file knows how this one is built.
+    let d = site(&[(
+        "netlify.toml",
+        "[build]\ncommand = \"make site && hugo\"\npublish = \"out\"",
+    )]);
+    assert_eq!(d.framework.id, "custom");
+    assert!(d.tools.contains(&Tool::Hugo));
+}
+
+#[test]
+fn hosting_files_in_a_workspace_member() {
+    let files = |hosting| {
+        site(&[
+            ("package.json", r#"{"workspaces":["apps/*"]}"#),
+            (
+                "apps/web/package.json",
+                r#"{"scripts":{"build":"vite build"},"devDependencies":{"vite":"8"}}"#,
+            ),
+            ("apps/web/vercel.json", hosting),
+        ])
+    };
+    let d = files(r#"{"outputDirectory":"www"}"#);
+    assert_eq!(
+        (d.root_dir.as_str(), d.output_dir.as_deref()),
+        ("", Some("apps/web/www"))
+    );
+    assert_eq!(
+        d.build_command.as_deref(),
+        Some("npm run build --workspace=apps/web")
+    );
+    let d = files(r#"{"buildCommand":"npm run build"}"#);
+    assert_eq!(
+        (d.root_dir.as_str(), d.output_dir.as_deref()),
+        ("", Some("apps/web/dist"))
+    );
+    assert_eq!(
+        d.build_command.as_deref(),
+        Some("cd apps/web && npm run build")
+    );
+}
+
+#[test]
 fn other_generators() {
     for (files, id, build, out) in [
         (
@@ -1234,4 +1312,29 @@ fn where_values_come_from() {
             ("outputDir", "vite.config.ts"),
         ]
     );
+}
+
+#[test]
+fn github_pages_workflows() {
+    let vite = r#"{"scripts":{"build":"node build.js"},"devDependencies":{"esbuild":"0"}}"#;
+    let out = |workflow: &str| {
+        let d = site(&[
+            ("package.json", vite),
+            ("index.html", ""),
+            (".github/workflows/pages.yml", workflow),
+        ]);
+        (d.output_dir, d.hosting_file)
+    };
+    let (output, file) = out(
+        "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v6\n        with:\n          path: other\n      - name: Upload\n        uses: actions/upload-pages-artifact@v4\n        with:\n          path: ./public_html\n",
+    );
+    assert_eq!(output.as_deref(), Some("public_html"));
+    assert_eq!(file.as_deref(), Some(".github/workflows/pages.yml"));
+    // Computed, or the whole repository.
+    for path in ["${{ env.OUT }}", "."] {
+        let (_, file) = out(&format!(
+            "steps:\n  - uses: peaceiris/actions-gh-pages@v4\n    with:\n      publish_dir: {path}\n"
+        ));
+        assert_eq!(file, None);
+    }
 }
