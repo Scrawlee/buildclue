@@ -61,6 +61,8 @@ pub struct Detection {
     /// How to work on it, or try it, on one's own machine.
     pub dev: Option<Dev>,
     pub tests: Vec<TestSuite>,
+    /// The environment variables its example file lists.
+    pub env: Vec<EnvVariable>,
     /// The hosting file (`netlify.toml`, `vercel.json`...) some values come from.
     pub hosting_file: Option<String>,
     /// The file each value was read in, by its name in the JSON:
@@ -91,6 +93,7 @@ impl Detection {
             tools: BTreeSet::new(),
             dev: None,
             tests: Vec::new(),
+            env: Vec::new(),
             hosting_file: None,
             sources: BTreeMap::new(),
             confidence: Confidence::Low,
@@ -247,6 +250,16 @@ pub enum TestKind {
     Unit,
     /// In a browser, on the whole site.
     EndToEnd,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvVariable {
+    pub name: String,
+    /// The example gives a value; without one, the variable has to be filled in.
+    pub has_example: bool,
+    /// The example file.
+    pub file: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

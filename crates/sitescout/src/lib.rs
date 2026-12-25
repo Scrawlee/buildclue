@@ -22,6 +22,7 @@
 //! [`Tree::insert`] them, then call [`detect`].
 
 mod detect;
+mod env;
 mod generators;
 mod hosting;
 mod js;
@@ -35,7 +36,7 @@ mod tree;
 
 pub use detect::{detect, detect_all};
 pub use model::{
-    Confidence, Detection, Dev, Fix, Framework, Options, PackageManager, PackageManagerName,
-    TestKind, TestSuite, Tool, Warning, WarningCode,
+    Confidence, Detection, Dev, EnvVariable, Fix, Framework, Options, PackageManager,
+    PackageManagerName, TestKind, TestSuite, Tool, Warning, WarningCode,
 };
 pub use tree::{FileRequest, Tree};

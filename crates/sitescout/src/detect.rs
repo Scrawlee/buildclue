@@ -2,7 +2,7 @@
 
 use crate::model::{Confidence, Detection, Options, Tool, WarningCode};
 use crate::tree::{Tree, clean};
-use crate::{generators, hosting, node, rank};
+use crate::{env, generators, hosting, node, rank};
 
 /// The site of a project: the folder [`Options::root`] names, or the best
 /// one found. `None`: nothing that looks like a site.
@@ -38,7 +38,7 @@ fn all(tree: &Tree, options: &Options) -> Vec<Detection> {
     let mut seen = std::collections::BTreeSet::new();
     out.retain(|d| seen.insert(d.project_dir.clone()));
     for d in &mut out {
-        finish(d, options);
+        finish(tree, d, options);
     }
     out
 }
@@ -65,7 +65,10 @@ pub(crate) fn local(tree: &Tree, dir: &str, options: &Options) -> Option<Detecti
 }
 
 /// What depends on the whole result: missing tools and the confidence.
-fn finish(d: &mut Detection, options: &Options) {
+fn finish(tree: &Tree, d: &mut Detection, options: &Options) {
+    let mut homes = vec![d.project_dir.as_str(), d.root_dir.as_str()];
+    homes.dedup();
+    d.env = env::variables(tree, &homes);
     let missing: Vec<Tool> = d
         .tools
         .iter()

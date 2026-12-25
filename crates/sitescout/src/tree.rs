@@ -1,5 +1,6 @@
 //! The project's files: every path, and the contents of the few that matter.
 
+use crate::env;
 use crate::js::Config;
 use crate::path::{ancestors, depth, join, name, parent};
 use crate::rank::{self, MAX_DEPTH};
@@ -140,6 +141,7 @@ const INHERITED: &[&str] = &[
     "mise.toml",
     ".mise.toml",
     ".npmrc",
+    ".env.example",
     "package-lock.json",
     "npm-shrinkwrap.json",
     "pnpm-lock.yaml",
@@ -168,6 +170,7 @@ fn is_workflow(path: &str) -> bool {
 fn relevant(path: &str) -> bool {
     let file = name(path);
     FILES.contains(&file)
+        || env::EXAMPLES.contains(&file)
         || is_workflow(path)
         || LOCKFILES.contains(&file)
         || stem(file).is_some_and(|s| CONFIGS.contains(&s))

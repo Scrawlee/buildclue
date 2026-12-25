@@ -1261,6 +1261,29 @@ fn test_suites() {
 }
 
 #[test]
+fn environment_variables() {
+    let d = site(&[
+        ("package.json", r#"{"devDependencies":{"vite":"8"}}"#),
+        (
+            ".env.example",
+            "# Keys\nexport VITE_API=https://api.example\nVITE_KEY=\nVITE_ID='' # yours\nnot a line\n",
+        ),
+        (".env", "VITE_SECRET=hunter2"),
+    ]);
+    let env: Vec<_> = d
+        .env
+        .iter()
+        .map(|v| (v.name.as_str(), v.has_example))
+        .collect();
+    assert_eq!(
+        env,
+        [("VITE_API", true), ("VITE_KEY", false), ("VITE_ID", false)]
+    );
+    let json = serde_json::to_string(&d).unwrap();
+    assert!(!json.contains("api.example") && !json.contains("hunter2"));
+}
+
+#[test]
 fn the_fix_of_a_warning() {
     let d = site(&[
         ("package.json", r#"{"dependencies":{"next":"16"}}"#),
