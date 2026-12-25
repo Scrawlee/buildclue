@@ -1060,6 +1060,129 @@ fn broken_files_are_not_failures() {
 }
 
 #[test]
+fn development_servers() {
+    let dev = |files: &[(&str, &str)]| {
+        let dev = site(files).dev.unwrap();
+        (dev.command, dev.url.unwrap_or_default())
+    };
+    let expect = |command: &str, url: &str| (command.to_string(), url.to_string());
+    let vite =
+        |scripts: &str| format!(r#"{{"scripts":{scripts},"devDependencies":{{"vite":"8"}}}}"#);
+    assert_eq!(
+        dev(&[("package.json", &vite(r#"{"dev":"vite"}"#))]),
+        expect("npm run dev", "http://localhost:5173/")
+    );
+    assert_eq!(
+        dev(&[("package.json", &vite("{}"))]),
+        expect("npx vite dev", "http://localhost:5173/")
+    );
+    assert_eq!(
+        dev(&[
+            ("package.json", &vite(r#"{"start":"vite --port 4000"}"#)),
+            (
+                "vite.config.ts",
+                "export default { base: '/app/', server: { port: 3001 } }"
+            ),
+        ]),
+        expect("npm run start", "http://localhost:4000/app/")
+    );
+    let config = |port: &str| {
+        dev(&[
+            ("package.json", &vite(r#"{"dev":"vite"}"#)),
+            (
+                "vite.config.ts",
+                &format!("const p = 3001; export default {{ server: {{ port: {port} }} }}"),
+            ),
+        ])
+        .1
+    };
+    assert_eq!(config("3002"), "http://localhost:3002/");
+    assert_eq!(config("Number(process.env.PORT)"), "");
+    // `next start` is the server of production.
+    assert_eq!(
+        dev(&[(
+            "package.json",
+            r#"{"scripts":{"start":"next start","develop":"next dev -p 3100"},"dependencies":{"next":"16"}}"#
+        )]),
+        expect("npm run develop", "http://localhost:3100/")
+    );
+    // Its own server.
+    assert_eq!(
+        dev(&[("package.json", &vite(r#"{"dev":"node server.js"}"#))]),
+        expect("npm run dev", "")
+    );
+    assert_eq!(
+        dev(&[
+            ("hugo.toml", "baseURL = 'https://a.example/blog/'"),
+            ("content/a.md", "")
+        ])
+        .0,
+        "hugo server"
+    );
+    assert_eq!(
+        dev(&[
+            ("package.json", r#"{"workspaces":["apps/*"]}"#),
+            (
+                "apps/web/package.json",
+                &vite(r#"{"dev":"vite","build":"vite build"}"#)
+            ),
+        ])
+        .0,
+        "cd apps/web && npm run dev"
+    );
+    assert_eq!(site(&[("index.html", "")]).dev, None);
+}
+
+#[test]
+fn test_suites() {
+    let tests = |json: &str| -> Vec<(String, String)> {
+        let d = site(&[("package.json", json), ("index.html", "")]);
+        d.tests.into_iter().map(|t| (t.id, t.command)).collect()
+    };
+    let expect = |id: &str, command: &str| (id.to_string(), command.to_string());
+    assert_eq!(
+        tests(
+            r#"{"scripts":{"test":"vitest","test:run":"vitest run","test:watch":"vitest run --watch","e2e":"playwright test"},
+            "devDependencies":{"vite":"8","vitest":"4","@playwright/test":"1"}}"#
+        ),
+        [
+            expect("vitest", "npm run test:run"),
+            expect("playwright", "npm run e2e")
+        ]
+    );
+    // `vitest` alone waits for changes.
+    assert_eq!(
+        tests(r#"{"scripts":{"test":"vitest"},"devDependencies":{"vite":"8","vitest":"4"}}"#),
+        [expect("vitest", "npx vitest run")]
+    );
+    assert_eq!(
+        tests(r#"{"scripts":{"test":"node --test"},"devDependencies":{"vite":"8"}}"#),
+        [expect("node", "npm run test")]
+    );
+    assert!(tests(r#"{"scripts":{"test":"echo \"Error: no test specified\" && exit 1"},"devDependencies":{"vite":"8"}}"#).is_empty());
+    // Those of the whole repository.
+    let d = site(&[
+        (
+            "package.json",
+            r#"{"workspaces":["apps/*"],"devDependencies":{"@playwright/test":"1"}}"#,
+        ),
+        (
+            "apps/web/package.json",
+            r#"{"scripts":{"build":"vite build","test":"vitest run"},"devDependencies":{"vite":"8","vitest":"4"}}"#,
+        ),
+    ]);
+    let commands: Vec<&str> = d.tests.iter().map(|t| t.command.as_str()).collect();
+    assert_eq!(
+        commands,
+        ["cd apps/web && npm run test", "npx playwright test"]
+    );
+    assert_eq!(
+        d.tests[1].setup_command.as_deref(),
+        Some("npx playwright install")
+    );
+}
+
+#[test]
 fn the_fix_of_a_warning() {
     let d = site(&[
         ("package.json", r#"{"dependencies":{"next":"16"}}"#),

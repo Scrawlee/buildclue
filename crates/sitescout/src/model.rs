@@ -58,6 +58,9 @@ pub struct Detection {
     pub node_version: Option<u64>,
     /// What the commands need installed.
     pub tools: BTreeSet<Tool>,
+    /// How to work on it, or try it, on one's own machine.
+    pub dev: Option<Dev>,
+    pub tests: Vec<TestSuite>,
     /// The hosting file (`netlify.toml`, `vercel.json`...) some values come from.
     pub hosting_file: Option<String>,
     /// The file each value was read in, by its name in the JSON:
@@ -86,6 +89,8 @@ impl Detection {
             package_manager: None,
             node_version: None,
             tools: BTreeSet::new(),
+            dev: None,
+            tests: Vec::new(),
             hosting_file: None,
             sources: BTreeMap::new(),
             confidence: Confidence::Low,
@@ -125,6 +130,15 @@ impl Detection {
 
     pub(crate) fn source(&mut self, field: &str, file: impl Into<String>) {
         self.sources.insert(field.into(), file.into());
+    }
+
+    /// Its development server, on `port` unless that cannot be told.
+    pub(crate) fn serve(mut self, command: impl Into<String>, port: Option<u16>) -> Self {
+        self.dev = Some(Dev {
+            command: command.into(),
+            url: port.map(|p| format!("http://localhost:{p}/")),
+        });
+        self
     }
 
     pub(crate) fn warned(mut self, code: WarningCode, message: impl Into<String>) -> Self {
@@ -203,6 +217,36 @@ pub struct Fix {
     pub file: Option<String>,
     /// What to have in that file: the setting, not the whole file.
     pub code: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Dev {
+    /// Starts the development server, from `root_dir`, once installed.
+    pub command: String,
+    /// Where it answers. `None`: could not be told.
+    pub url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestSuite {
+    /// Stable, for code: `vitest`, `playwright`...
+    pub id: String,
+    /// For people: `Vitest`, `Playwright`...
+    pub name: String,
+    pub kind: TestKind,
+    /// Runs every test once, from `root_dir`, once installed.
+    pub command: String,
+    /// To run once before, such as the download of Playwright's browsers.
+    pub setup_command: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum TestKind {
+    Unit,
+    /// In a browser, on the whole site.
+    EndToEnd,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

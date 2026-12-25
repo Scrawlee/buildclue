@@ -1,6 +1,6 @@
 //! Sites made without Node: Hugo, Jekyll, Python, Rust and others.
 
-use crate::model::{Detection, Tool, WarningCode};
+use crate::model::{Detection, Dev, Tool, WarningCode};
 use crate::path::{join, normalize, parent};
 use crate::shell::quote;
 use crate::text;
@@ -91,7 +91,8 @@ fn hugo(tree: &Tree, dir: &str) -> Option<Detection> {
             "hugo --gc --minify",
             folder(get("publishDir").as_deref(), "public"),
         )
-        .tool(Tool::Hugo);
+        .tool(Tool::Hugo)
+        .serve("hugo server", Some(1313));
     // Themes fetched as modules.
     if tree.has(dir, "go.mod") {
         d.tools.insert(Tool::Go);
@@ -102,6 +103,10 @@ fn hugo(tree: &Tree, dir: &str) -> Option<Detection> {
         && !path.trim_matches('/').is_empty()
     {
         d.base_path = Some(format!("/{path}"));
+        d.dev = d.dev.map(|dev| Dev {
+            url: Some(format!("http://localhost:1313/{}/", path.trim_matches('/'))),
+            ..dev
+        });
     }
     Some(d.score(90))
 }
@@ -117,6 +122,7 @@ fn zola(tree: &Tree, dir: &str) -> Option<Detection> {
                 folder(config["output_dir"].as_str(), "public"),
             )
             .tool(Tool::Zola)
+            .serve("zola serve", Some(1111))
             .score(90),
     )
 }
@@ -137,11 +143,13 @@ fn jekyll(tree: &Tree, dir: &str) -> Option<Detection> {
     let mut d = if gemfile {
         d.install("bundle install")
             .build("bundle exec jekyll build", out)
+            .serve("bundle exec jekyll serve", Some(4000))
     } else {
         // GitHub Pages sites often have no Gemfile: the plugins GitHub adds
         // on its own come with this gem.
         d.install("gem install github-pages")
             .build("jekyll build", out)
+            .serve("jekyll serve", Some(4000))
     };
     d.base_path = text::yaml(config, "baseurl")
         .filter(|b| !b.trim_matches('/').is_empty())
@@ -207,6 +215,7 @@ fn mkdocs(tree: &Tree, dir: &str) -> Option<Detection> {
                 in_venv("mkdocs build"),
                 folder(text::yaml(config, "site_dir"), "site"),
             )
+            .serve(in_venv("mkdocs serve"), Some(8000))
             .tool(Tool::Python)
             .score(90),
     )
@@ -223,6 +232,7 @@ fn zensical(tree: &Tree, dir: &str) -> Option<Detection> {
                 in_venv("zensical build"),
                 folder(config["project"]["site_dir"].as_str(), "site"),
             )
+            .serve(in_venv("zensical serve"), Some(8000))
             .tool(Tool::Python)
             .score(90),
     )
@@ -237,6 +247,7 @@ fn pelican(tree: &Tree, dir: &str) -> Option<Detection> {
                 in_venv(&format!("pelican content -o output -s {config}")),
                 "output",
             )
+            .serve(in_venv("pelican content -lr"), Some(8000))
             .tool(Tool::Python)
             .score(90),
     )
@@ -320,6 +331,7 @@ fn quarto(tree: &Tree, dir: &str) -> Option<Detection> {
                 "quarto render",
                 folder(text::yaml_anywhere(config, "output-dir"), usual),
             )
+            .serve("quarto preview", None)
             .tool(Tool::Quarto)
             .score(90),
     )
@@ -338,6 +350,7 @@ fn mdbook(tree: &Tree, dir: &str) -> Option<Detection> {
         Detection::new("mdbook", "mdBook", dir)
             .install("cargo install mdbook --locked")
             .build("mdbook build", out)
+            .serve("mdbook serve", Some(3000))
             .tool(Tool::Rust)
             .score(90),
     )
@@ -360,6 +373,7 @@ fn trunk(tree: &Tree, dir: &str) -> Option<Detection> {
             "trunk build --release",
             folder(config["build"]["dist"].as_str(), "dist"),
         )
+        .serve("trunk serve", Some(8080))
         .tool(Tool::Rust);
     d.base_path = config["build"]["public_url"]
         .as_str()
@@ -378,6 +392,7 @@ fn dioxus(tree: &Tree, dir: &str) -> Option<Detection> {
         .unwrap_or(Value::Null);
     let mut d = Detection::new("dioxus", "Dioxus", dir)
         .install("rustup target add wasm32-unknown-unknown && cargo install dioxus-cli --locked")
+        .serve("dx serve --platform web", Some(8080))
         .tool(Tool::Rust);
     d.build_command = Some("dx bundle --platform web --release".into());
     d.output_dir = cargo["package"]["name"]
@@ -419,6 +434,7 @@ fn blazor(tree: &Tree, dir: &str) -> Option<Detection> {
                 format!("dotnet publish {} -c Release -o publish", quote(file)),
                 "publish/wwwroot",
             )
+            .serve(format!("dotnet watch --project {}", quote(file)), None)
             .tool(Tool::Dotnet)
             .score(90),
     )
@@ -436,6 +452,15 @@ pub fn with_packages(tree: &Tree, mut g: Detection, node: Detection) -> Detectio
         g.build_command = node.build_command;
     }
     if node.root_dir == g.root_dir {
+        // `npm run dev` that starts the generator and the tooling together.
+        if ["dev", "start"].iter().any(|s| {
+            let script = package["scripts"][*s].as_str();
+            script.is_some_and(|c| c.contains(&g.framework.id))
+        }) {
+            let url = g.dev.take().and_then(|d| d.url);
+            g.dev = node.dev.map(|d| Dev { url, ..d });
+        }
+        g.tests = node.tests;
         g.install_command = match (node.install_command, g.install_command) {
             (Some(a), Some(b)) => Some(format!("{a} && {b}")),
             (a, b) => a.or(b),
@@ -464,6 +489,7 @@ pub fn plain(tree: &Tree, dir: &str) -> Option<Detection> {
         let mut d = Detection::new("flutter", "Flutter", dir)
             .install("flutter pub get")
             .build("flutter build web --release", "build/web")
+            .serve("flutter run -d chrome", None)
             .tool(Tool::Flutter);
         if !web {
             d.warn(

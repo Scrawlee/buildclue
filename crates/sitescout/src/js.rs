@@ -31,6 +31,13 @@ pub enum Value {
     Unknown,
 }
 
+/// A number that is set, but maybe computed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Number {
+    Known(u64),
+    Unknown,
+}
+
 #[derive(Debug, Default)]
 pub struct Config {
     entries: Vec<(Vec<String>, Value)>,
@@ -88,6 +95,14 @@ impl Config {
             i += 1;
         }
         config
+    }
+
+    pub fn number(&self, keys: &[&str]) -> Option<Number> {
+        // Digits are read as a name.
+        Some(match self.raw(keys)? {
+            Value::Name(n) => n.parse().map_or(Number::Unknown, Number::Known),
+            _ => Number::Unknown,
+        })
     }
 
     fn resolve<'a>(&'a self, value: &'a Value) -> &'a Value {

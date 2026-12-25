@@ -1,6 +1,7 @@
 //! Finds how to build a web project from its files: the folder it is in, its
 //! framework, the install and build commands, the folder the static site lands
-//! in, and the Node version it needs. Nothing is executed.
+//! in, the Node version it needs, how to start it and how to test it. Nothing
+//! is executed.
 //!
 //! ```
 //! use sitescout::{Options, Tree, detect};
@@ -33,7 +34,7 @@ mod tree;
 
 pub use detect::{detect, detect_all};
 pub use model::{
-    Confidence, Detection, Fix, Framework, Options, PackageManager, PackageManagerName, Tool,
-    Warning, WarningCode,
+    Confidence, Detection, Dev, Fix, Framework, Options, PackageManager, PackageManagerName,
+    TestKind, TestSuite, Tool, Warning, WarningCode,
 };
 pub use tree::{FileRequest, Tree};

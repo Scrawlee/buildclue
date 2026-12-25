@@ -3,9 +3,10 @@
 mod frameworks;
 mod output;
 mod package_manager;
+mod run;
 pub mod version;
 
-use crate::model::{Detection, Options, PackageManagerName, Tool, WarningCode};
+use crate::model::{Detection, Dev, Options, PackageManagerName, TestKind, Tool, WarningCode};
 use crate::path::{ancestors, glob, join, normalize, strip};
 use crate::rank::has_site_config;
 use crate::shell::{self, quote};
@@ -13,6 +14,7 @@ use crate::text;
 use crate::tree::Tree;
 use frameworks::{ENGINES, FRAMEWORKS, Framework};
 use package_manager::Pm;
+use run::Runner;
 use serde_json::Value;
 
 /// Tools that only bundle: next to the config of a site generator, the
@@ -171,6 +173,31 @@ pub fn detect(tree: &Tree, dir: &str, options: &Options) -> Option<Detection> {
             d.build_command = d.build_command.map(there);
             d.root_dir = String::new();
         }
+    }
+    // From `root_dir`, whatever it ended up being.
+    let below = strip(dir, &d.root_dir).unwrap_or("");
+    let there = |command: String| match below {
+        "" => command,
+        _ => format!("cd {} && {command}", quote(below)),
+    };
+    let runner = Runner {
+        script: &|s| there(pm.run(s)),
+        program: &|c| there(pm.exec(c)),
+    };
+    d.dev = run::dev(&package, framework, &runner, d.base_path.as_deref());
+    d.tests = run::tests(tree, dir, &json, &runner);
+    if let Some(root) = &workspace {
+        // The end-to-end tests of a repository are often at its top.
+        let runner = Runner {
+            script: &|s| pm.run(s),
+            program: &|c| pm.exec(c),
+        };
+        let own: Vec<String> = d.tests.iter().map(|t| t.id.clone()).collect();
+        let shared = run::tests(tree, root, &tree.package(root), &runner);
+        let more = shared
+            .into_iter()
+            .filter(|t| t.kind == TestKind::EndToEnd && !own.contains(&t.id));
+        d.tests.extend(more);
     }
     d.package_manager = Some(pm.describe());
     d.tools.insert(Tool::Node);
@@ -403,6 +430,10 @@ fn nx_app(tree: &Tree, dir: &str, options: &Options) -> Option<Detection> {
     d.root_dir = root.to_string();
     d.build_command = Some(pm.exec(&format!("nx build {}", quote(name))));
     let node = node_version(tree, root, &json, &[root], options, &mut d);
+    d.dev = Some(Dev {
+        command: pm.exec(&format!("nx serve {}", quote(name))),
+        url: None,
+    });
     d.install_command = Some(pm.install(node));
     d.package_manager = Some(pm.describe());
     d.tools.insert(Tool::Node);
