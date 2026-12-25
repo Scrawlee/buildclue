@@ -13,6 +13,9 @@ keywords = ["detect", "framework", "build", "static-site", "hosting", "deploy", 
 classifiers = ["Programming Language :: Python :: 3", "Programming Language :: Rust", "Typing :: Typed"]
 dynamic = ["version"]
 
+[project.urls]
+Repository = "https://github.com/Scrawlee/sitescout"
+
 [project.scripts]
 sitescout = "sitescout.__main__:main"
 

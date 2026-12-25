@@ -1,7 +1,13 @@
-# Builds the Python packages of every system, to be downloaded from the run
-# and published. Started by hand.
+# Builds the Python packages of every system and, if asked, publishes them on
+# PyPI. Started by hand.
 name: Python wheels
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish on PyPI
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -18,25 +24,39 @@ jobs:
           - { os: macos-latest, target: x86_64-apple-darwin, options: "" }
           - { os: windows-latest, target: x86_64-pc-windows-msvc, options: "" }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: rustup target add ${{ matrix.target }}
       - run: pip install "maturin[zig]"
       - run: maturin build --release --target ${{ matrix.target }} ${{ matrix.options }} --out dist
         working-directory: python
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.target }}
           path: python/dist
   source:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: pipx run maturin sdist --out dist
         working-directory: python
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: source
           path: python/dist
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: [wheel, source]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      # PyPI trusts this workflow: there is no password.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

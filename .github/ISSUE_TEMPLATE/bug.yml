@@ -1,0 +1,37 @@
+name: Bug
+description: A project is not recognised, an answer is wrong, or an error should not be there
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Issues are public: leave out keys, passwords and private code.
+        A vulnerability is reported [in private](https://github.com/Scrawlee/sitescout/security/advisories/new).
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options: [Command line, JavaScript, Python, Go, Rust]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: sitescout 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: project
+    attributes:
+      label: The project
+      description: A public repository, or the files that matter (package.json, the framework's configuration...)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What sitescout says, and what you expected
+      description: The output of `sitescout --json`, or of `check`, `explain` or `doctor`
+    validations:
+      required: true
