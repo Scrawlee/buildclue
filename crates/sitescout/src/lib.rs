@@ -21,6 +21,7 @@
 //! [`Tree::insert`] them, then call [`detect`].
 
 mod detect;
+mod generators;
 mod js;
 mod model;
 mod node;

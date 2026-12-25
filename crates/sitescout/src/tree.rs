@@ -364,6 +364,12 @@ impl Tree {
         self.files.get(&join(dir, file)).map(String::as_str)
     }
 
+    /// The first of `files` in `dir`, with its contents (empty: not read).
+    pub(crate) fn first<'a>(&'a self, dir: &str, files: &[&'a str]) -> Option<(&'a str, &'a str)> {
+        let file = files.iter().find(|f| self.has(dir, f))?;
+        Some((file, self.text(dir, file).unwrap_or("")))
+    }
+
     pub(crate) fn json(&self, dir: &str, file: &str) -> Option<Value> {
         self.text(dir, file).and_then(text::json)
     }

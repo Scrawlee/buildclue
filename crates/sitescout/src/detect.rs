@@ -2,7 +2,7 @@
 
 use crate::model::{Confidence, Detection, Options, Tool, WarningCode};
 use crate::tree::{Tree, clean};
-use crate::{node, rank};
+use crate::{generators, node, rank};
 
 /// The site of a project: the folder [`Options::root`] names, or the best
 /// one found. `None`: nothing that looks like a site.
@@ -45,7 +45,18 @@ fn all(tree: &Tree, options: &Options) -> Vec<Detection> {
 
 /// The project in `dir`.
 fn project(tree: &Tree, dir: &str, options: &Options) -> Option<Detection> {
-    node::detect(tree, dir, options)
+    let generator = generators::detect(tree, dir);
+    let node = node::detect(tree, dir, options);
+    match (generator, node) {
+        // A Hugo or MkDocs site with Node tooling (PostCSS, a theme's
+        // assets): the generator, once the packages are installed.
+        (Some(g), Some(n)) if node::is_bundler(&n.framework.id) => {
+            Some(generators::with_packages(tree, g, n))
+        }
+        (_, Some(n)) => Some(n),
+        (Some(g), None) => Some(g),
+        (None, None) => generators::plain(tree, dir),
+    }
 }
 
 /// What depends on the whole result: missing tools and the confidence.

@@ -252,6 +252,22 @@ fn an_output_folder_next_to_the_project() {
 }
 
 #[test]
+fn a_page_with_a_package_json() {
+    let page = ("index.html", "");
+    let d = site(&[
+        ("package.json", r#"{"devDependencies":{"prettier":"3"}}"#),
+        page,
+    ]);
+    assert_eq!(
+        (d.framework.id.as_str(), d.install_command),
+        ("static", None)
+    );
+    let d = site(&[("package.json", r#"{"scripts":{"build":"tsc"}}"#), page]);
+    assert_eq!(d.build_command.as_deref(), Some("npm run build"));
+    assert_eq!(d.output_dir.as_deref(), Some(""));
+}
+
+#[test]
 fn frameworks_that_render_on_a_server() {
     let kit = "import adapter from '@sveltejs/adapter-static';\nexport default defineConfig({ plugins: [sveltekit({ adapter: adapter({ pages: 'site' }) })] })";
     for (dependency, config, fixed, out) in [
@@ -599,6 +615,35 @@ fn nx_apps_without_a_package_json() {
 }
 
 #[test]
+fn several_sites() {
+    let files = tree(&[
+        (
+            "package.json",
+            r#"{"private":true,"workspaces":["apps/*"]}"#,
+        ),
+        (
+            "apps/web/package.json",
+            &package("vite build", &[("vite", "8")]),
+        ),
+        (
+            "apps/admin/package.json",
+            &package("astro build", &[("astro", "7")]),
+        ),
+        ("docs/mkdocs.yml", "site_name: x"),
+        ("examples/basic/index.html", ""),
+    ]);
+    let found = detect_all(&files, &Options::default());
+    let mut dirs: Vec<&str> = found.iter().map(|d| d.project_dir.as_str()).collect();
+    dirs.sort();
+    assert_eq!(dirs, ["apps/admin", "apps/web", "docs"]);
+    let options = Options {
+        root: Some("./docs/".into()),
+        ..Options::default()
+    };
+    assert_eq!(detect(&files, &options).unwrap().framework.id, "mkdocs");
+}
+
+#[test]
 fn a_library_and_its_example() {
     let d = site(&[
         (
@@ -645,6 +690,214 @@ fn angular() {
         ),
         "dist/shop"
     );
+}
+
+#[test]
+fn other_generators() {
+    for (files, id, build, out) in [
+        (
+            vec![("hugo.toml", "baseURL = 'https://x/'\npublishDir = 'www'\n")],
+            "hugo",
+            "hugo --gc --minify",
+            "www",
+        ),
+        (
+            vec![("config/_default/hugo.toml", "")],
+            "hugo",
+            "hugo --gc --minify",
+            "public",
+        ),
+        (
+            vec![("config.yaml", "baseurl: https://x/\ntheme: y\n")],
+            "hugo",
+            "hugo --gc --minify",
+            "public",
+        ),
+        (
+            vec![("config.toml", "base_url = 'https://x'\noutput_dir = 'www'")],
+            "zola",
+            "zola build",
+            "www",
+        ),
+        (
+            vec![
+                ("_config.yml", "destination: ./out\n"),
+                ("Gemfile", "gem \"jekyll\""),
+            ],
+            "jekyll",
+            "bundle exec jekyll build",
+            "out",
+        ),
+        (
+            vec![("_config.yml", "title: x\n"), ("index.md", "")],
+            "jekyll",
+            "jekyll build",
+            "_site",
+        ),
+        (
+            vec![("mkdocs.yml", "site_dir: www")],
+            "mkdocs",
+            ". .venv/bin/activate && mkdocs build",
+            "www",
+        ),
+        (
+            vec![("zensical.toml", "[project]\n")],
+            "zensical",
+            ". .venv/bin/activate && zensical build",
+            "site",
+        ),
+        (
+            vec![("docs/conf.py", "project = 'x'")],
+            "sphinx",
+            ". .venv/bin/activate && sphinx-build -b html docs _build/html",
+            "_build/html",
+        ),
+        (
+            vec![("myst.yml", "")],
+            "jupyter-book",
+            ". .venv/bin/activate && jupyter-book build --html",
+            "_build/html",
+        ),
+        (
+            vec![(
+                "_quarto.yml",
+                "project:\n  type: website\n  output-dir: www\n",
+            )],
+            "quarto",
+            "quarto render",
+            "www",
+        ),
+        (
+            vec![("book.toml", "[output.html]\n[output.epub]")],
+            "mdbook",
+            "mdbook build",
+            "book/html",
+        ),
+        (
+            vec![
+                ("Cargo.toml", ""),
+                ("Trunk.toml", "[build]\ndist = \"www\""),
+            ],
+            "trunk",
+            "trunk build --release",
+            "www",
+        ),
+        (
+            vec![(
+                "deno.json",
+                r#"{"imports":{"lume/":"x"},"tasks":{"build":"lume"}}"#,
+            )],
+            "lume",
+            "deno task build",
+            "_site",
+        ),
+        (
+            vec![
+                (
+                    "pubspec.yaml",
+                    "dependencies:\n  flutter:\n    sdk: flutter",
+                ),
+                ("web/index.html", ""),
+            ],
+            "flutter",
+            "flutter build web --release",
+            "build/web",
+        ),
+        (
+            vec![(
+                "App.csproj",
+                "<Project Sdk=\"Microsoft.NET.Sdk.BlazorWebAssembly\">",
+            )],
+            "blazor",
+            "dotnet publish App.csproj -c Release -o publish",
+            "publish/wwwroot",
+        ),
+    ] {
+        let d = site(&files);
+        assert_eq!(d.framework.id, id);
+        assert_eq!(d.build_command.as_deref(), Some(build), "{id}");
+        assert_eq!(d.output_dir.as_deref(), Some(out), "{id}");
+        assert_eq!(d.root_dir, "", "{id}");
+    }
+    // A name anything can have.
+    assert!(
+        detect(
+            &tree(&[("config.toml", "[server]\nport = 1\n")]),
+            &Options::default()
+        )
+        .is_none()
+    );
+}
+
+#[test]
+fn python_requirements() {
+    let install = |files: &[(&str, &str)]| site(files).install_command.unwrap();
+    assert!(
+        install(&[("mkdocs.yml", "theme:\n  name: material")])
+            .ends_with("pip install mkdocs mkdocs-material")
+    );
+    assert!(
+        install(&[("mkdocs.yml", ""), ("requirements.txt", "mkdocs-material")])
+            .ends_with("pip install -r requirements.txt")
+    );
+    // The requirements of the code, not of its documentation.
+    assert!(
+        install(&[("mkdocs.yml", ""), ("requirements.txt", "flask")])
+            .ends_with("pip install -r requirements.txt mkdocs")
+    );
+    let d = site(&[
+        (
+            ".readthedocs.yaml",
+            "version: 2\nsphinx:\n  configuration: doc/src/conf.py\npython:\n  install:\n    - requirements: doc/needs.txt\n",
+        ),
+        ("doc/src/conf.py", ""),
+        ("doc/needs.txt", "sphinx\n"),
+    ]);
+    assert!(d.install_command.unwrap().ends_with("-r doc/needs.txt"));
+    assert!(d.build_command.unwrap().contains("-b html doc/src "));
+}
+
+#[test]
+fn a_generator_with_node_tooling() {
+    let d = site(&[
+        ("hugo.toml", ""),
+        (
+            "package.json",
+            r#"{"scripts":{"build":"hugo --minify"},"devDependencies":{"postcss-cli":"11"}}"#,
+        ),
+        ("package-lock.json", "{}"),
+    ]);
+    assert_eq!(d.framework.id, "hugo");
+    assert_eq!(d.install_command.as_deref(), Some("npm ci"));
+    assert_eq!(d.build_command.as_deref(), Some("npm run build"));
+    assert_eq!(d.output_dir.as_deref(), Some("public"));
+    assert_eq!(d.tools, [Tool::Node, Tool::Hugo].into());
+    assert_eq!(d.confidence, Confidence::High);
+}
+
+#[test]
+fn files_to_serve_as_they_are() {
+    let d = site(&[("index.html", "")]);
+    assert_eq!(
+        (d.framework.id.as_str(), d.confidence),
+        ("static", Confidence::High)
+    );
+    assert_eq!(
+        (d.install_command, d.build_command, d.output_dir),
+        (None, None, None)
+    );
+    let d = site(&[
+        ("index.html", ""),
+        ("Build/game.loader.js", ""),
+        ("Build/game.wasm", ""),
+    ]);
+    assert_eq!(d.framework.id, "unity");
+    let d = site(&[("project.godot", "")]);
+    assert_eq!(
+        (codes(&d), d.confidence),
+        (vec![WarningCode::ExportFirst], Confidence::Low)
+    );
+    assert!(detect(&Tree::new(), &Options::default()).is_none());
 }
 
 #[test]

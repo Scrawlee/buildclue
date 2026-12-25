@@ -94,6 +94,22 @@ impl Detection {
         }
     }
 
+    pub(crate) fn install(mut self, command: impl Into<String>) -> Self {
+        self.install_command = Some(command.into());
+        self
+    }
+
+    pub(crate) fn build(mut self, command: impl Into<String>, out: impl Into<String>) -> Self {
+        self.build_command = Some(command.into());
+        self.output_dir = Some(out.into());
+        self
+    }
+
+    pub(crate) fn tool(mut self, tool: Tool) -> Self {
+        self.tools.insert(tool);
+        self
+    }
+
     pub(crate) fn score(mut self, score: i32) -> Self {
         self.score = score;
         self
@@ -109,6 +125,11 @@ impl Detection {
 
     pub(crate) fn source(&mut self, field: &str, file: impl Into<String>) {
         self.sources.insert(field.into(), file.into());
+    }
+
+    pub(crate) fn warned(mut self, code: WarningCode, message: impl Into<String>) -> Self {
+        self.warn(code, message);
+        self
     }
 }
 

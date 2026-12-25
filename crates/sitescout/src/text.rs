@@ -63,6 +63,12 @@ pub fn yaml<'a>(text: &'a str, key: &str) -> Option<&'a str> {
     text.lines().find_map(|l| yaml_line(l, key))
 }
 
+/// The same for a key at any depth.
+pub fn yaml_anywhere<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    text.lines()
+        .find_map(|l| yaml_line(l.trim_start_matches([' ', '\t', '-']), key))
+}
+
 fn yaml_line<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     scalar(line.strip_prefix(key)?.trim_start().strip_prefix(':')?)
 }
@@ -114,6 +120,7 @@ mod tests {
         let t = "site_dir: 'my site' # x\ntheme:\n  name: material\nplain: a#b # c\nempty:\n";
         assert_eq!(yaml(t, "site_dir"), Some("my site"));
         assert_eq!(yaml(t, "name"), None);
+        assert_eq!(yaml_anywhere(t, "name"), Some("material"));
         assert_eq!(yaml(t, "plain"), Some("a#b"));
         assert_eq!(yaml(t, "empty"), None);
         let t = "packages:\n  # all\n  - 'apps/*'\n  - \"!apps/old\"\ncatalog:\n  - no\n";
