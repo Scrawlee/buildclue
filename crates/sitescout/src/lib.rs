@@ -1,0 +1,38 @@
+//! Finds how to build a web project from its files: the folder it is in, its
+//! framework, the install and build commands, the folder the static site lands
+//! in, and the Node version it needs. Nothing is executed.
+//!
+//! ```
+//! use sitescout::{Options, Tree, detect};
+//!
+//! let mut tree = Tree::new();
+//! tree.insert("package.json", r#"{"scripts":{"build":"vite build"},"devDependencies":{"vite":"^8.0.0"}}"#);
+//! tree.insert("pnpm-lock.yaml", "lockfileVersion: '9.0'");
+//! let site = detect(&tree, &Options::default()).unwrap();
+//! assert_eq!(site.framework.id, "vite");
+//! assert_eq!(site.build_command.as_deref(), Some("pnpm run build"));
+//! assert_eq!(site.output_dir.as_deref(), Some("dist"));
+//! ```
+//!
+//! # Without the whole repository
+//!
+//! A remote repository costs one listing and a few reads: give every path to
+//! [`Tree::from_paths`], ask [`Tree::files_to_read`] which contents matter,
+//! [`Tree::insert`] them, then call [`detect`].
+
+mod detect;
+mod js;
+mod model;
+mod node;
+mod path;
+mod rank;
+mod shell;
+mod text;
+mod tree;
+
+pub use detect::{detect, detect_all};
+pub use model::{
+    Confidence, Detection, Fix, Framework, Options, PackageManager, PackageManagerName, Tool,
+    Warning, WarningCode,
+};
+pub use tree::{FileRequest, Tree};

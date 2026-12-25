@@ -1,0 +1,80 @@
+//! Puts the findings of each folder together.
+
+use crate::model::{Confidence, Detection, Options, Tool, WarningCode};
+use crate::tree::{Tree, clean};
+use crate::{node, rank};
+
+/// The site of a project: the folder [`Options::root`] names, or the best
+/// one found. `None`: nothing that looks like a site.
+pub fn detect(tree: &Tree, options: &Options) -> Option<Detection> {
+    all(tree, options).into_iter().next()
+}
+
+/// Every site of a repository, the most likely first: the apps of a
+/// monorepo, the documentation next to them.
+pub fn detect_all(tree: &Tree, options: &Options) -> Vec<Detection> {
+    let mut out = all(tree, options);
+    // Keep what is hardly a site only when there is nothing better.
+    if out.first().is_some_and(|best| best.score >= 50) {
+        out.retain(|d| d.score >= 50);
+    }
+    out
+}
+
+fn all(tree: &Tree, options: &Options) -> Vec<Detection> {
+    let mut out: Vec<Detection> = match &options.root {
+        Some(root) => project(tree, &clean(root), options).into_iter().collect(),
+        None => rank::candidates(tree)
+            .iter()
+            .filter_map(|dir| {
+                let mut found = project(tree, dir, options)?;
+                found.score += rank::presence(tree, dir).unwrap_or(0) / 4;
+                Some(found)
+            })
+            .collect(),
+    };
+    // Stable: at equal scores, the order of the candidates stays.
+    out.sort_by_key(|d| std::cmp::Reverse(d.score));
+    let mut seen = std::collections::BTreeSet::new();
+    out.retain(|d| seen.insert(d.project_dir.clone()));
+    for d in &mut out {
+        finish(d, options);
+    }
+    out
+}
+
+/// The project in `dir`.
+fn project(tree: &Tree, dir: &str, options: &Options) -> Option<Detection> {
+    node::detect(tree, dir, options)
+}
+
+/// What depends on the whole result: missing tools and the confidence.
+fn finish(d: &mut Detection, options: &Options) {
+    let missing: Vec<Tool> = d
+        .tools
+        .iter()
+        .filter(|t| !options.has_tool(**t))
+        .copied()
+        .collect();
+    for tool in missing {
+        d.warn(
+            WarningCode::ToolUnavailable,
+            format!(
+                "{} needs {tool:?}, which is not available here.",
+                d.framework.name
+            ),
+        );
+    }
+    let blocked = d
+        .warnings
+        .iter()
+        .any(|w| matches!(w.code, WarningCode::BuildUnclear | WarningCode::ExportFirst));
+    let static_files = d.build_command.is_none() && d.install_command.is_none();
+    d.confidence = if blocked || (d.build_command.is_none() && !static_files) {
+        Confidence::Low
+    } else if d.warnings.is_empty() && (static_files || d.output_dir.is_some()) {
+        Confidence::High
+    } else {
+        Confidence::Medium
+    };
+}
