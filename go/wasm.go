@@ -1,0 +1,96 @@
+package sitescout
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sync"
+
+	"github.com/tetratelabs/wazero"
+)
+
+//go:embed sitescout.wasm
+var binary []byte
+
+// The module is compiled once, at the first call.
+var load = sync.OnceValues(func() (func(context.Context, string, []byte) ([]byte, error), error) {
+	ctx := context.Background()
+	runtime := wazero.NewRuntime(ctx)
+	compiled, err := runtime.CompileModule(ctx, binary)
+	if err != nil {
+		return nil, err
+	}
+	// Each call has an instance of its own: calls can run at the same time,
+	// and the memory of a large project is given back.
+	return func(ctx context.Context, name string, input []byte) ([]byte, error) {
+		module, err := runtime.InstantiateModule(ctx, compiled, wazero.NewModuleConfig().WithName(""))
+		if err != nil {
+			return nil, err
+		}
+		defer module.Close(ctx)
+		size := uint64(len(input))
+		address, err := module.ExportedFunction("alloc").Call(ctx, size)
+		if err != nil {
+			return nil, err
+		}
+		if !module.Memory().Write(uint32(address[0]), input) {
+			return nil, errors.New("input too large")
+		}
+		packed, err := module.ExportedFunction(name).Call(ctx, address[0], size)
+		if err != nil {
+			return nil, err
+		}
+		output, ok := module.Memory().Read(uint32(packed[0]>>32), uint32(packed[0]))
+		if !ok {
+			return nil, errors.New("answer out of memory")
+		}
+		// The memory goes away with the instance.
+		return append([]byte(nil), output...), nil
+	}, nil
+})
+
+// call runs an exported function, and decodes its answer into result.
+func call(name string, files map[string]string, paths []string, options Options, result any) error {
+	given := map[string]any{}
+	if options.Root != "" {
+		given["root"] = options.Root
+	}
+	if options.NodeVersions != nil {
+		given["nodeVersions"] = options.NodeVersions
+	}
+	if options.Tools != nil {
+		given["tools"] = options.Tools
+	}
+	input := map[string]any{"options": given}
+	if files != nil {
+		input["files"] = files
+	}
+	if paths != nil {
+		input["paths"] = paths
+	}
+	encoded, err := json.Marshal(input)
+	if err != nil {
+		return fmt.Errorf("sitescout: %w", err)
+	}
+	run, err := load()
+	if err != nil {
+		return fmt.Errorf("sitescout: %w", err)
+	}
+	output, err := run(context.Background(), name, encoded)
+	if err != nil {
+		return fmt.Errorf("sitescout: %w", err)
+	}
+	var answer struct {
+		OK    json.RawMessage `json:"ok"`
+		Error string          `json:"error"`
+	}
+	if err := json.Unmarshal(output, &answer); err != nil {
+		return fmt.Errorf("sitescout: %w", err)
+	}
+	if answer.Error != "" {
+		return fmt.Errorf("sitescout: %s", answer.Error)
+	}
+	return json.Unmarshal(answer.OK, result)
+}

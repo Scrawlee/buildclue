@@ -15,7 +15,7 @@ Vite
   env      VITE_API_KEY
 ```
 
-It only reads files: nothing is installed or executed. It is a [Rust](#rust) crate, and there is a [command](#any-other-language) for everything else.
+It only reads files: nothing is installed or executed. Packages for [JavaScript](#javascript), [Python](#python), [Go](#go) and [Rust](#rust) run the same code, so they give the same answers, and there is a [command](#any-other-language) for everything else.
 
 ## What it does
 
@@ -97,6 +97,24 @@ site.output_dir     # 'dist'
 
 `detect(files, paths=...)` and `files_to_read(paths)` work without a disk. It is a compiled extension, typed, for Python 3.10 and later; the GIL is released during a detection.
 
+## Go
+
+```sh
+go get github.com/scrawlee/sitescout/go
+```
+
+```go
+import sitescout "github.com/scrawlee/sitescout/go"
+
+site, err := sitescout.DetectDir("./my-project", sitescout.Options{})
+if errors.Is(err, sitescout.ErrNoSite) {
+	// Nothing to build here.
+}
+fmt.Println(site.BuildCommand) // npm run build
+```
+
+`DetectFS` takes any `fs.FS`, and `Detect` contents in memory. No cgo and nothing to install: the code is embedded as WebAssembly and run by [wazero](https://wazero.io), its only dependency. Calls can run at the same time.
+
 ## Rust
 
 ```sh
@@ -120,7 +138,7 @@ if let Some(site) = detect(&tree, &Options::default()) {
 
 ## The result
 
-The names are those of the JSON; Rust writes `project_dir`.
+The names are those of JavaScript and of the JSON; Python and Rust write `project_dir`, Go `ProjectDir`.
 
 | Field | |
 |---|---|
@@ -167,7 +185,8 @@ A wrong answer is a bug: open an issue with the output of `sitescout --json` and
 
 ```sh
 cargo test                                        # the detection
-(cd npm && npm run build && npm test)
+(cd npm && npm run build && npm test)             # also writes the WebAssembly the Go module embeds
+(cd go && go test ./...)
 pip install ./python pytest && pytest --import-mode=importlib python/tests
 ```
 
