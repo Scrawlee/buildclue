@@ -14,6 +14,7 @@
           "id": "vite",
           "name": "Vite"
         },
+        "headers": [],
         "hostingFile": null,
         "installCommand": "corepack enable && pnpm install --frozen-lockfile",
         "nodeVersion": 24,
@@ -23,7 +24,9 @@
           "version": null
         },
         "projectDir": "",
+        "redirects": [],
         "rootDir": "",
+        "services": [],
         "sources": {
           "buildCommand": "package.json",
           "installCommand": "pnpm-lock.yaml"
@@ -60,6 +63,7 @@
           "id": "vite",
           "name": "Vite"
         },
+        "headers": [],
         "hostingFile": null,
         "installCommand": "corepack enable && yarn install --frozen-lockfile",
         "nodeVersion": 22,
@@ -69,7 +73,9 @@
           "version": null
         },
         "projectDir": "apps/web",
+        "redirects": [],
         "rootDir": "",
+        "services": [],
         "sources": {
           "buildCommand": "apps/web/package.json",
           "installCommand": "yarn.lock"
@@ -93,6 +99,7 @@
           "id": "astro",
           "name": "Astro"
         },
+        "headers": [],
         "hostingFile": null,
         "installCommand": "corepack enable && yarn install --frozen-lockfile",
         "nodeVersion": 22,
@@ -102,7 +109,9 @@
           "version": null
         },
         "projectDir": "apps/docs",
+        "redirects": [],
         "rootDir": "",
+        "services": [],
         "sources": {
           "buildCommand": "apps/docs/package.json",
           "installCommand": "yarn.lock"
@@ -143,13 +152,16 @@
           "id": "mkdocs",
           "name": "MkDocs"
         },
+        "headers": [],
         "hostingFile": null,
         "installCommand": "python3 -m venv .venv && . .venv/bin/activate && pip install mkdocs",
         "nodeVersion": null,
         "outputDir": "été",
         "packageManager": null,
         "projectDir": "docs",
+        "redirects": [],
         "rootDir": "docs",
+        "services": [],
         "sources": {},
         "tests": [],
         "tools": [
@@ -183,6 +195,7 @@
           "id": "vite",
           "name": "Vite"
         },
+        "headers": [],
         "hostingFile": null,
         "installCommand": "npm install",
         "nodeVersion": 24,
@@ -192,7 +205,9 @@
           "version": null
         },
         "projectDir": "",
+        "redirects": [],
         "rootDir": "",
+        "services": [],
         "sources": {
           "buildCommand": "package.json"
         },
@@ -237,6 +252,7 @@
           "id": "nextjs",
           "name": "Next.js"
         },
+        "headers": [],
         "hostingFile": null,
         "installCommand": "npm install",
         "nodeVersion": 24,
@@ -246,7 +262,9 @@
           "version": null
         },
         "projectDir": "",
+        "redirects": [],
         "rootDir": "",
+        "services": [],
         "sources": {
           "buildCommand": "package.json"
         },
@@ -292,13 +310,16 @@
           "id": "custom",
           "name": "Custom build"
         },
+        "headers": [],
         "hostingFile": "netlify.toml",
         "installCommand": null,
         "nodeVersion": null,
         "outputDir": "",
         "packageManager": null,
         "projectDir": "",
+        "redirects": [],
         "rootDir": "",
+        "services": [],
         "sources": {
           "buildCommand": "netlify.toml",
           "outputDir": "netlify.toml"
@@ -330,13 +351,16 @@
           "id": "hugo",
           "name": "Hugo"
         },
+        "headers": [],
         "hostingFile": null,
         "installCommand": null,
         "nodeVersion": null,
         "outputDir": "public",
         "packageManager": null,
         "projectDir": "",
+        "redirects": [],
         "rootDir": "",
+        "services": [],
         "sources": {},
         "tests": [],
         "tools": [
@@ -364,13 +388,16 @@
           "id": "static",
           "name": "Static files"
         },
+        "headers": [],
         "hostingFile": null,
         "installCommand": null,
         "nodeVersion": null,
         "outputDir": null,
         "packageManager": null,
         "projectDir": "",
+        "redirects": [],
         "rootDir": "",
+        "services": [],
         "sources": {},
         "tests": [],
         "tools": [],
@@ -396,6 +423,7 @@
           "id": "node",
           "name": "Node.js"
         },
+        "headers": [],
         "hostingFile": null,
         "installCommand": "npm install",
         "nodeVersion": 24,
@@ -405,7 +433,9 @@
           "version": null
         },
         "projectDir": "",
+        "redirects": [],
         "rootDir": "",
+        "services": [],
         "sources": {
           "buildCommand": "package.json"
         },
@@ -459,6 +489,7 @@
           "id": "nextjs",
           "name": "Next.js"
         },
+        "headers": [],
         "hostingFile": null,
         "installCommand": "npm ci",
         "nodeVersion": 24,
@@ -468,7 +499,24 @@
           "version": null
         },
         "projectDir": "",
+        "redirects": [],
         "rootDir": "",
+        "services": [
+          {
+            "command": "docker compose up -d db",
+            "file": "compose.yaml",
+            "image": "postgres:18",
+            "name": "db",
+            "port": 5432
+          },
+          {
+            "command": "docker compose up -d worker",
+            "file": "compose.yaml",
+            "image": null,
+            "name": "worker",
+            "port": null
+          }
+        ],
         "sources": {
           "buildCommand": "package.json",
           "installCommand": "package-lock.json",
@@ -509,10 +557,84 @@
     "files": {
       ".env.example": "API_URL=https://api.example\nAPI_KEY=\n",
       ".nvmrc": "24",
+      "compose.yaml": "services:\n  db:\n    image: postgres:18\n    ports: ['5432:5432']\n  worker:\n    build: ./worker\n",
       "next.config.mjs": "export default {}",
       "package.json": "{\"scripts\": {\"dev\": \"next dev -p 3100\", \"build\": \"next build\", \"test\": \"vitest run\", \"e2e\": \"playwright test\"}, \"dependencies\": {\"next\": \"16\"}, \"devDependencies\": {\"vitest\": \"4\", \"@playwright/test\": \"1\"}}"
     },
-    "name": "dev, tests, env and sources",
+    "name": "dev, tests, env, services and sources",
+    "options": {},
+    "paths": [
+      "package-lock.json"
+    ]
+  },
+  {
+    "expected": [
+      {
+        "basePath": null,
+        "buildCommand": "npm run build",
+        "confidence": "high",
+        "dev": {
+          "command": "npx astro dev",
+          "url": "http://localhost:4321/"
+        },
+        "env": [],
+        "framework": {
+          "id": "astro",
+          "name": "Astro"
+        },
+        "headers": [
+          {
+            "path": "/*.js",
+            "values": {
+              "X_Odd-name": "1"
+            }
+          }
+        ],
+        "hostingFile": null,
+        "installCommand": "npm ci",
+        "nodeVersion": 24,
+        "outputDir": "dist",
+        "packageManager": {
+          "name": "npm",
+          "version": null
+        },
+        "projectDir": "",
+        "redirects": [
+          {
+            "force": false,
+            "from": "/blog/*",
+            "status": 301,
+            "to": "/news/:splat"
+          }
+        ],
+        "rootDir": "",
+        "services": [],
+        "sources": {
+          "buildCommand": "package.json",
+          "headers": "public/_headers",
+          "installCommand": "package-lock.json",
+          "redirects": "public/_redirects"
+        },
+        "tests": [],
+        "tools": [
+          "node"
+        ],
+        "warnings": [
+          {
+            "code": "rule_ignored",
+            "fix": null,
+            "message": "One rule of public/_redirects is left out: only that host can follow it."
+          }
+        ]
+      }
+    ],
+    "files": {
+      "package.json": "{\"scripts\":{\"build\":\"astro build\"},\"dependencies\":{\"astro\":\"6\"}}",
+      "public/_headers": "/*.js\n  X_Odd-name: 1\n",
+      "public/_redirects": "/blog/* /news/:splat\n/fr /en 302! Language=en\n",
+      "vercel.json": "{}"
+    },
+    "name": "redirects and headers",
     "options": {},
     "paths": [
       "package-lock.json"

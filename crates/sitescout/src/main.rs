@@ -1,12 +1,16 @@
 //! `sitescout [folder]`: how to build the project of a folder.
 
-use sitescout::{Detection, Options, Tree, detect_all};
+use sitescout::{Build, CheckOptions, Detection, Options, Severity, Tree, detect, detect_all};
 use std::process::ExitCode;
 
 const HELP: &str = "\
 Finds how to build a web project. Nothing is executed.
 
 Usage: sitescout [options] [folder]
+       sitescout check [--base <path>] [--json] [folder]
+
+check looks at a built site before it is published: missing files, broken
+links, secrets. Without a folder, it takes the output of the project here.
 
 Options:
   --json           Print JSON (an object, or a list with --all)
@@ -16,7 +20,7 @@ Options:
   -h, --help       This help
   -V, --version    The version
 
-Exits with 1 when no site is found.";
+Exits with 1 when no site is found, or when check finds an error.";
 
 fn main() -> ExitCode {
     match run() {
@@ -31,7 +35,10 @@ fn main() -> ExitCode {
 fn run() -> Result<bool, String> {
     let mut options = Options::default();
     let (mut json, mut all, mut folder) = (false, false, None);
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
+    if args.next_if_eq("check").is_some() {
+        return check(args);
+    }
     while let Some(arg) = args.next() {
         let mut value = || args.next().ok_or(format!("{arg} needs a value"));
         match arg.as_str() {
@@ -83,6 +90,81 @@ fn run() -> Result<bool, String> {
     Ok(!found.is_empty())
 }
 
+fn check(mut args: impl Iterator<Item = String>) -> Result<bool, String> {
+    let mut options = CheckOptions::default();
+    let (mut json, mut folder) = (false, None);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--json" => json = true,
+            "--base" => options.base_path = Some(args.next().ok_or("--base needs a value")?),
+            a if a.starts_with('-') => return Err(format!("unknown option {a} (see --help)")),
+            _ if folder.is_some() => return Err("one folder at a time (see --help)".into()),
+            _ => folder = Some(arg),
+        }
+    }
+    let folder = match folder {
+        Some(f) => f,
+        None => built()?,
+    };
+    let build = Build::read_dir(&folder).map_err(|e| format!("{folder}: {e}"))?;
+    let problems = sitescout::check(&build, &options);
+    let count = |s| problems.iter().filter(|p| p.severity == s).count();
+    let (errors, warnings) = (count(Severity::Error), count(Severity::Warning));
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&problems).map_err(|e| e.to_string())?
+        );
+        return Ok(errors == 0);
+    }
+    for p in &problems {
+        let severity = match p.severity {
+            Severity::Error => "error",
+            Severity::Warning => "warning",
+        };
+        let place = match (&p.file, p.line) {
+            (Some(file), Some(line)) => format!("  {file}:{line}"),
+            (Some(file), None) => format!("  {file}"),
+            _ => String::new(),
+        };
+        let more = match p.files {
+            0 | 1 => String::new(),
+            n => format!(" (and {} more)", n - 1),
+        };
+        let place = if place.is_empty() {
+            place
+        } else {
+            format!("\n{:7}{place}{more}", "")
+        };
+        println!("{severity:<9}{}{place}", p.message);
+    }
+    let s = |n| if n == 1 { "" } else { "s" };
+    println!(
+        "{folder}: {errors} error{}, {warnings} warning{}",
+        s(errors),
+        s(warnings)
+    );
+    Ok(errors == 0)
+}
+
+/// The output folder of the project here.
+fn built() -> Result<String, String> {
+    let tree = Tree::read_dir(".").map_err(|e| e.to_string())?;
+    let site = detect(&tree, &Options::default());
+    let site = site.ok_or("no site here: give the folder of the built site")?;
+    let output = site.output_dir.ok_or("give the folder of the built site")?;
+    let parts = [site.root_dir, output].map(|p| if p.is_empty() { ".".into() } else { p });
+    let folder = parts.join("/").replace("./", "");
+    if std::path::Path::new(&folder).is_dir() {
+        Ok(folder)
+    } else {
+        let build = site.build_command.unwrap_or_default();
+        Err(format!(
+            "{folder} does not exist: build the site first ({build})"
+        ))
+    }
+}
+
 fn describe(d: &Detection) -> String {
     let folder = |f: &str| if f.is_empty() { "." } else { f }.to_string();
     let mut out = format!("{}\n", d.framework.name);
@@ -112,6 +194,20 @@ fn describe(d: &Detection) -> String {
         .map(|v| v.name.as_str())
         .collect();
     line("env", (!missing.is_empty()).then(|| missing.join(", ")));
+    for s in &d.services {
+        let port = s.port.map_or(String::new(), |p| format!("  (port {p})"));
+        line("service", Some(format!("{}{port}", s.command)));
+    }
+    let rules = [
+        (d.redirects.len(), "redirect"),
+        (d.headers.len(), "header rule"),
+    ];
+    let rules: Vec<String> = rules
+        .iter()
+        .filter(|(n, _)| *n > 0)
+        .map(|(n, what)| format!("{n} {what}{}", if *n > 1 { "s" } else { "" }))
+        .collect();
+    line("rules", (!rules.is_empty()).then(|| rules.join(", ")));
     line("from", d.hosting_file.clone());
     for w in &d.warnings {
         line("warning", Some(w.message.clone()));

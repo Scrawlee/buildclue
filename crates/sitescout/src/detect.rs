@@ -2,7 +2,7 @@
 
 use crate::model::{Confidence, Detection, Options, Tool, WarningCode};
 use crate::tree::{Tree, clean};
-use crate::{env, generators, hosting, node, rank};
+use crate::{env, generators, hosting, node, rank, rules, services};
 
 /// The site of a project: the folder [`Options::root`] names, or the best
 /// one found. `None`: nothing that looks like a site.
@@ -69,6 +69,8 @@ fn finish(tree: &Tree, d: &mut Detection, options: &Options) {
     let mut homes = vec![d.project_dir.as_str(), d.root_dir.as_str()];
     homes.dedup();
     d.env = env::variables(tree, &homes);
+    d.services = services::find(tree, d);
+    rules::read(tree, d);
     let missing: Vec<Tool> = d
         .tools
         .iter()
@@ -88,10 +90,15 @@ fn finish(tree: &Tree, d: &mut Detection, options: &Options) {
         .warnings
         .iter()
         .any(|w| matches!(w.code, WarningCode::BuildUnclear | WarningCode::ExportFirst));
+    // How to build it does not depend on the rules of a host.
+    let doubtful = d
+        .warnings
+        .iter()
+        .any(|w| w.code != WarningCode::RuleIgnored);
     let static_files = d.build_command.is_none() && d.install_command.is_none();
     d.confidence = if blocked || (d.build_command.is_none() && !static_files) {
         Confidence::Low
-    } else if d.warnings.is_empty() && (static_files || d.output_dir.is_some()) {
+    } else if !doubtful && (static_files || d.output_dir.is_some()) {
         Confidence::High
     } else {
         Confidence::Medium

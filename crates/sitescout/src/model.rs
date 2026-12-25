@@ -63,6 +63,13 @@ pub struct Detection {
     pub tests: Vec<TestSuite>,
     /// The environment variables its example file lists.
     pub env: Vec<EnvVariable>,
+    /// What runs beside it, from the project's Docker Compose file.
+    pub services: Vec<Service>,
+    /// Redirects and rewrites, in one syntax whatever the host. The first
+    /// that fits an address wins.
+    pub redirects: Vec<Redirect>,
+    /// Headers to add to the answers, in the same syntax.
+    pub headers: Vec<HeaderRule>,
     /// The hosting file (`netlify.toml`, `vercel.json`...) some values come from.
     pub hosting_file: Option<String>,
     /// The file each value was read in, by its name in the JSON:
@@ -94,6 +101,9 @@ impl Detection {
             dev: None,
             tests: Vec::new(),
             env: Vec::new(),
+            services: Vec::new(),
+            redirects: Vec::new(),
+            headers: Vec::new(),
             hosting_file: None,
             sources: BTreeMap::new(),
             confidence: Confidence::Low,
@@ -283,4 +293,43 @@ pub enum WarningCode {
     NodeUnavailable,
     /// The project needs a tool missing from [`Options::tools`].
     ToolUnavailable,
+    /// Redirects or headers of the hosting file have no equivalent elsewhere:
+    /// they depend on the visitor, on a pattern, or run code.
+    RuleIgnored,
+}
+
+/// A database, an API... that the project expects to find running.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Service {
+    pub name: String,
+    /// The Docker image, such as `postgres:18`. `None`: built by the project.
+    pub image: Option<String>,
+    /// The port on the machine, when it has one that is known.
+    pub port: Option<u16>,
+    /// Starts it, from `root_dir`.
+    pub command: String,
+    /// The Docker Compose file.
+    pub file: String,
+}
+
+/// Another answer for some addresses.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Redirect {
+    /// `/old/*`, `/blog/:slug`: `*` is the whole end of the address, `/`
+    /// included, and `:name` one part of it.
+    pub from: String,
+    /// `/new/:splat`, where `:splat` is what `*` was, or another site.
+    pub to: String,
+    /// 200 shows `to` without changing the address (a rewrite), 3xx sends there.
+    pub status: u16,
+    /// Even where the site has a file. Otherwise, the file wins.
+    pub force: bool,
+}
+
+/// Headers of the answers for some addresses.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct HeaderRule {
+    /// `/assets/*`, `/*.js`: `*` is any text, `/` included.
+    pub path: String,
+    pub values: BTreeMap<String, String>,
 }

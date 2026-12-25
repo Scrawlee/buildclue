@@ -1,4 +1,12 @@
-import type { DetectOptions, Detection, FileRequest, Files, Options } from './core.js';
+import type {
+	CheckOptions,
+	DetectOptions,
+	Detection,
+	FileRequest,
+	Files,
+	Options,
+	Problem,
+} from './core.js';
 
 export type * from './core.js';
 
@@ -10,3 +18,9 @@ export function detectAll(files: Files, options?: DetectOptions): Promise<Detect
 
 /** Which files `detect` needs the contents of. */
 export function filesToRead(paths: Iterable<string>, options?: Options): Promise<FileRequest[]>;
+
+/** What is wrong with a built site, errors first. */
+export function check(files: Files, options?: CheckOptions): Promise<Problem[]>;
+
+/** Which files `check` needs the contents of. */
+export function filesToCheck(paths: Iterable<string>): Promise<FileRequest[]>;

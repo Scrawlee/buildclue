@@ -1,0 +1,124 @@
+[
+  {
+    "expected": [],
+    "files": {
+      "index.html": "<script src=app.js></script>"
+    },
+    "name": "nothing to say",
+    "options": {},
+    "paths": [
+      "app.js"
+    ]
+  },
+  {
+    "expected": [
+      {
+        "code": "missing_file",
+        "file": "about.html",
+        "files": 2,
+        "line": 1,
+        "message": "/a.css is used but is not in the site.",
+        "severity": "error",
+        "target": "/a.css"
+      },
+      {
+        "code": "wrong_case",
+        "file": "about.html",
+        "files": 2,
+        "line": 1,
+        "message": "/About is named about.html: capital letters count on a web server.",
+        "severity": "error",
+        "target": "/About"
+      },
+      {
+        "code": "broken_link",
+        "file": "about.html",
+        "files": 2,
+        "line": 2,
+        "message": "A link goes to /gone, which is not in the site.",
+        "severity": "error",
+        "target": "/gone"
+      },
+      {
+        "code": "published_secret",
+        "file": "app.js",
+        "files": 1,
+        "line": 1,
+        "message": "The password of a database can be read by everyone. Revoke it, then keep the new one on a server.",
+        "severity": "error",
+        "target": "postgres://...@db.shop.test"
+      },
+      {
+        "code": "private_file",
+        "file": ".env",
+        "files": 1,
+        "line": null,
+        "message": ".env should never be published.",
+        "severity": "error",
+        "target": null
+      },
+      {
+        "code": "local_address",
+        "file": "app.js",
+        "files": 1,
+        "line": 2,
+        "message": "http://localhost:3000 is an address of your own machine: visitors cannot reach it.",
+        "severity": "warning",
+        "target": "http://localhost:3000"
+      }
+    ],
+    "files": {
+      ".env": "KEY=1",
+      "about.html": "<link rel=\"stylesheet\" href=\"/a.css\"><a href=\"/About\">About</a>\n<a href=\"/gone\">Gone</a><img src=\"/img/é%20.png\">",
+      "app.js": "const db = 'postgres://app:Zk29fjwQ@db.shop.test/app';\nfetch('http://localhost:3000/x')",
+      "index.html": "<link rel=\"stylesheet\" href=\"/a.css\"><a href=\"/About\">About</a>\n<a href=\"/gone\">Gone</a><img src=\"/img/é%20.png\">"
+    },
+    "name": "missing files, links and secrets",
+    "options": {},
+    "paths": [
+      "img/é .png"
+    ]
+  },
+  {
+    "expected": [
+      {
+        "code": "wrong_base_path",
+        "file": null,
+        "files": 0,
+        "line": null,
+        "message": "The pages look for their files under /app/, the site will be under /docs/: set the base path of the framework, then build again.",
+        "severity": "error",
+        "target": "/app/"
+      }
+    ],
+    "files": {
+      "index.html": "<script src=/app/x.js></script>"
+    },
+    "name": "another base path",
+    "options": {
+      "basePath": "/docs/"
+    },
+    "paths": [
+      "x.js"
+    ]
+  },
+  {
+    "expected": [
+      {
+        "code": "no_index",
+        "file": null,
+        "files": 0,
+        "line": null,
+        "message": "There is no index.html at the top. The closest one is in browser/.",
+        "severity": "error",
+        "target": null
+      }
+    ],
+    "files": {},
+    "name": "no home page",
+    "options": {},
+    "paths": [
+      "browser/index.html"
+    ]
+  }
+]

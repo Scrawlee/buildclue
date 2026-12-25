@@ -27,13 +27,43 @@ It only reads files: nothing is installed or executed. Packages for [JavaScript]
 - **Warns, and says what to change**, when a framework would render on a server: the file, the setting, the package to add. Also when the site has no `index.html` or a tool is missing.
 - **Starts and tests it.** The development server with its address, and each test suite with a command that runs once and ends.
 - **Lists what to fill in**: the variables of `.env.example`, by name. A real `.env` is never read.
+- **Finds what runs beside it**: the database or the API of `docker-compose.yml`, with their ports and the command that starts each one.
+- **Translates redirects and headers.** Those of Netlify, Vercel, Cloudflare and Firebase come out in one syntax. A rule that only one host can follow gives a warning.
 - **Shows its sources**: the file each value was read in.
+
+## Check a built site
+
+A build that succeeds can still make a broken site. `sitescout check` looks at the folder before it is published:
+
+```console
+$ npm run build && npx sitescout check
+error    /logo.PNG is named logo.png: capital letters count on a web server.
+         index.html:12 (and 8 more)
+error    A link goes to /pricing, which is not in the site.
+         index.html:31
+error    A Stripe secret key can be read by everyone. Revoke it, then keep the new one on a server.
+         assets/index-4f2a.js:1
+dist: 3 errors, 0 warnings
+```
+
+It finds a missing home page, scripts, styles and images that are not there, broken links, a wrong base path, addresses of your own machine, published keys and private files (`.env`, `.git`). It exits with 1 when there is an error, so it can stop a deployment. `--base /docs/` when the site will not be at the top of a domain, `--json` for code.
+
+Other sites are not visited, and a link that only a script makes is not seen. Keys are shown by their first characters only.
+
+| | |
+|---|---|
+| JavaScript | `checkDirectory('dist', { basePath })` from `sitescout/node`, `check(files, { paths, basePath })` |
+| Python | `check_directory("dist", base_path=...)`, `check(files, paths=...)` |
+| Go | `CheckDir("dist", CheckOptions{})`, `CheckFS`, `Check` |
+| Rust | `check(&Build::read_dir("dist")?, &CheckOptions::default())` |
+
+Each problem has a `code`, a `severity` (`error` or `warning`), a `message`, the `file` and `line` of the first place, its `target`, and in how many `files` it is.
 
 ## Who it is for
 
 - **A developer** who opens an unknown repository: what to install, what to start, at which address, which variables are missing.
-- **A tester**: the unit and end-to-end suites, what they need first, and a server to try the site by hand.
-- **A host of static sites**: the build, its result, and a message its author can act on when the project is not ready.
+- **A tester**: the unit and end-to-end suites, what they need first, and a server to try the site by hand. Then, what is broken in the built site.
+- **A host of static sites**: the build, its result, the redirects and headers to follow, and a message its author can act on when the project is not ready.
 
 It does not plan servers or containers.
 
@@ -154,6 +184,9 @@ The names are those of JavaScript and of the JSON; Python and Rust write `projec
 | `dev` | `command` starts the development server, `url` is its address when known |
 | `tests` | One per suite: `id`, `name`, `kind` (`unit` or `end-to-end`), `command`, `setupCommand` |
 | `env` | `name`, `file`, and `hasExample`: without an example value, it has to be filled in |
+| `services` | One per service of Docker Compose, without the site: `name`, `image`, `port`, `command`, `file` |
+| `redirects` | `from`, `to`, `status` (200: a rewrite) and `force`, for when the site has a file at that address. `*` is the end of the address and `:name` one part of it, put back by `:splat` and `:name` |
+| `headers` | `path`, in the same syntax, and `values` by header name |
 | `hostingFile` | The hosting file some values come from |
 | `sources` | The file each value was read in, by field. What is missing is the usual value of the framework |
 | `confidence` | `high`, `medium` or `low` |
@@ -190,7 +223,7 @@ cargo test                                        # the detection
 pip install ./python pytest && pytest --import-mode=importlib python/tests
 ```
 
-`fixtures/cases.json` holds answers that every language must give. After a change that is meant to alter them: `UPDATE_FIXTURES=1 cargo test`.
+`fixtures/` holds answers that every language must give. After a change that is meant to alter them: `UPDATE_FIXTURES=1 cargo test`.
 
 ## License
 

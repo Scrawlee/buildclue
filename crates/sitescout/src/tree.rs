@@ -1,10 +1,10 @@
 //! The project's files: every path, and the contents of the few that matter.
 
-use crate::env;
 use crate::js::Config;
 use crate::path::{ancestors, depth, join, name, parent};
 use crate::rank::{self, MAX_DEPTH};
 use crate::text;
+use crate::{env, rules, services};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -171,6 +171,8 @@ fn relevant(path: &str) -> bool {
     let file = name(path);
     FILES.contains(&file)
         || env::EXAMPLES.contains(&file)
+        || services::FILES.contains(&file)
+        || rules::FILES.contains(&file)
         || is_workflow(path)
         || LOCKFILES.contains(&file)
         || stem(file).is_some_and(|s| CONFIGS.contains(&s))
@@ -264,10 +266,25 @@ impl Tree {
                 .under(dir)
                 .filter(|p| in_docs_config(p) && depth(p) <= depth(dir) + 5);
             let above = ancestors(dir)
-                .flat_map(|up| INHERITED.iter().map(move |n| join(up, n)))
+                .flat_map(|up| {
+                    INHERITED
+                        .iter()
+                        .chain(services::FILES)
+                        .map(move |n| join(up, n))
+                })
                 .filter_map(|p| self.path(&p));
             let workflows = self.under(".github/workflows").filter(|p| is_workflow(p));
-            for p in own.chain(nested).chain(docs).chain(above).chain(workflows) {
+            let rules = rules::FOLDERS
+                .iter()
+                .flat_map(|f| rules::FILES.iter().map(move |n| join(dir, &join(f, n))))
+                .filter_map(|p| self.path(&p));
+            for p in own
+                .chain(nested)
+                .chain(rules)
+                .chain(docs)
+                .chain(above)
+                .chain(workflows)
+            {
                 if !out.contains(&p) && !PRESENCE_ONLY.contains(&name(p)) {
                     out.push(p);
                 }

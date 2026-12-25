@@ -1,14 +1,23 @@
 // Compiles the Rust crate to WebAssembly, as a file and as a module that holds it.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+// The messages of Rust hold the paths of its sources: the same ones on every machine.
+const cargo = process.env.CARGO_HOME ?? join(homedir(), '.cargo');
+const flags = [`--remap-path-prefix=${cargo}=/cargo`, `--remap-path-prefix=${root}=/sitescout/`];
 execFileSync(
 	'cargo',
 	['build', '--profile', 'wasm', '--target', 'wasm32-unknown-unknown', '-p', 'sitescout-wasm'],
-	{ cwd: root, stdio: 'inherit' },
+	{
+		cwd: root,
+		stdio: 'inherit',
+		env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f') },
+	},
 );
 mkdirSync(dist, { recursive: true });
 const wasm = readFileSync(`${root}/target/wasm32-unknown-unknown/wasm/sitescout_wasm.wasm`);

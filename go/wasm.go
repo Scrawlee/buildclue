@@ -51,19 +51,23 @@ var load = sync.OnceValues(func() (func(context.Context, string, []byte) ([]byte
 	}, nil
 })
 
-// call runs an exported function, and decodes its answer into result.
-func call(name string, files map[string]string, paths []string, options Options, result any) error {
+func (o Options) given() map[string]any {
 	given := map[string]any{}
-	if options.Root != "" {
-		given["root"] = options.Root
+	if o.Root != "" {
+		given["root"] = o.Root
 	}
-	if options.NodeVersions != nil {
-		given["nodeVersions"] = options.NodeVersions
+	if o.NodeVersions != nil {
+		given["nodeVersions"] = o.NodeVersions
 	}
-	if options.Tools != nil {
-		given["tools"] = options.Tools
+	if o.Tools != nil {
+		given["tools"] = o.Tools
 	}
-	input := map[string]any{"options": given}
+	return given
+}
+
+// call runs an exported function, and decodes its answer into result.
+func call(name string, files map[string]string, paths []string, options map[string]any, result any) error {
+	input := map[string]any{"options": options}
 	if files != nil {
 		input["files"] = files
 	}

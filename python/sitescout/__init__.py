@@ -23,15 +23,23 @@ __all__ = [
     "FileRequest",
     "Fix",
     "Framework",
+    "HeaderRule",
     "PackageManager",
+    "Problem",
+    "ProblemCode",
+    "Redirect",
+    "Service",
     "TestSuite",
     "Tool",
     "Warning",
     "WarningCode",
+    "check",
+    "check_directory",
     "detect",
     "detect_all",
     "detect_all_in_directory",
     "detect_directory",
+    "files_to_check",
     "files_to_read",
 ]
 
@@ -48,6 +56,20 @@ WarningCode = Literal[
     "node_pin_ignored",
     "node_unavailable",
     "tool_unavailable",
+    "rule_ignored",
+]
+
+
+ProblemCode = Literal[
+    "no_index",
+    "wrong_base_path",
+    "missing_file",
+    "wrong_case",
+    "broken_link",
+    "local_address",
+    "insecure_file",
+    "published_secret",
+    "private_file",
 ]
 
 
@@ -99,6 +121,45 @@ class EnvVariable:
 
 
 @dataclass(frozen=True)
+class Service:
+    """A database, an API... that the project expects to find running."""
+
+    name: str
+    image: str | None
+    """The Docker image, such as ``postgres:18``. ``None``: built by the project."""
+    port: int | None
+    """The port on the machine, when it has one that is known."""
+    command: str
+    """Starts it, from ``root_dir``."""
+    file: str
+    """The Docker Compose file."""
+
+
+@dataclass(frozen=True)
+class Redirect:
+    """Another answer for some addresses."""
+
+    from_: str
+    """``/old/*``, ``/blog/:slug``: ``*`` is the whole end of the address,
+    ``:name`` one part of it. (``from`` is a word of Python.)"""
+    to: str
+    """``/new/:splat``, where ``:splat`` is what ``*`` was, or another site."""
+    status: int
+    """200 shows ``to`` without changing the address (a rewrite), 3xx sends there."""
+    force: bool
+    """Even where the site has a file. Otherwise, the file wins."""
+
+
+@dataclass(frozen=True)
+class HeaderRule:
+    """Headers of the answers for some addresses."""
+
+    path: str
+    """``/assets/*``, ``/*.js``: ``*`` is any text, ``/`` included."""
+    values: Mapping[str, str] = field(hash=False)
+
+
+@dataclass(frozen=True)
 class Fix:
     """What to change in a project to solve a warning."""
 
@@ -117,6 +178,24 @@ class Warning:
     """In English, for the person who owns the project."""
     fix: Fix | None = None
     """What to change in the project to solve it."""
+
+
+@dataclass(frozen=True)
+class Problem:
+    """Something wrong with a site that is about to be published."""
+
+    code: ProblemCode
+    severity: Literal["error", "warning"]
+    """``error``: visitors see something broken or private. ``warning``: it may be meant."""
+    message: str
+    """In English, for the person who owns the project."""
+    file: str | None
+    """Where it is, the first time."""
+    line: int | None
+    target: str | None
+    """The address that is wrong, or the start of the secret."""
+    files: int
+    """How many files have it."""
 
 
 @dataclass(frozen=True)
@@ -156,6 +235,13 @@ class Detection:
     tests: tuple[TestSuite, ...] = ()
     env: tuple[EnvVariable, ...] = ()
     """The environment variables its example file lists. Values are never given."""
+    services: tuple[Service, ...] = ()
+    """What runs beside it, from the project's Docker Compose file."""
+    redirects: tuple[Redirect, ...] = ()
+    """Redirects and rewrites, in one syntax whatever the host. The first that
+    fits an address wins."""
+    headers: tuple[HeaderRule, ...] = ()
+    """Headers to add to the answers, in the same syntax."""
     sources: Mapping[str, str] = field(default_factory=dict, hash=False)
     """The file each value was read in, by its name here: ``output_dir``,
     ``build_command``... A value that is not listed is the usual one of the
@@ -207,7 +293,7 @@ def detect_directory(
     tools: Iterable[Tool] | None = None,
 ) -> Detection | None:
     """The site of a folder of the disk. See :func:`detect`."""
-    files, paths = _read(folder, root)
+    files, paths = _project(folder, root)
     return detect(files, paths=paths, root=root, node_versions=node_versions, tools=tools)
 
 
@@ -219,8 +305,35 @@ def detect_all_in_directory(
     tools: Iterable[Tool] | None = None,
 ) -> list[Detection]:
     """Every site of a folder of the disk, the most likely first. See :func:`detect`."""
-    files, paths = _read(folder, root)
+    files, paths = _project(folder, root)
     return detect_all(files, paths=paths, root=root, node_versions=node_versions, tools=tools)
+
+
+def check(
+    files: Mapping[str, str], *, paths: Iterable[str] = (), base_path: str | None = None
+) -> list[Problem]:
+    """What is wrong with a built site, errors first.
+
+    ``files`` holds contents by path, ``paths`` every other path: a file that
+    is not known is a missing one. ``base_path`` is the path the site will be
+    served under (``/docs/``), when it is not the top of a domain.
+    """
+    options = {} if base_path is None else {"basePath": base_path}
+    found = _answer(_core.check, {"files": dict(files), "paths": list(paths), "options": options})
+    return [Problem(**p) for p in found]
+
+
+def files_to_check(paths: Iterable[str]) -> list[FileRequest]:
+    """Which files :func:`check` needs the contents of."""
+    wanted = _answer(_core.files_to_check, {"paths": list(paths)})
+    return [FileRequest(path=f["path"], max_bytes=f["maxBytes"]) for f in wanted]
+
+
+def check_directory(folder: str | os.PathLike[str], *, base_path: str | None = None) -> list[Problem]:
+    """What is wrong with the folder a build made. See :func:`check`."""
+    # Everything counts: what is in a built folder is published.
+    paths = _list(folder, frozenset())
+    return check(_read(folder, files_to_check(paths)), paths=paths, base_path=base_path)
 
 
 def _call(
@@ -238,7 +351,10 @@ def _call(
         options["nodeVersions"] = list(node_versions)
     if tools is not None:
         options["tools"] = list(tools)
-    given = {"files": dict(files), "paths": list(paths), "options": options}
+    return _answer(function, {"files": dict(files), "paths": list(paths), "options": options})
+
+
+def _answer(function: Callable[[str], str], given: dict[str, Any]) -> Any:
     answer = json.loads(function(json.dumps(given)))
     if "error" in answer:
         raise ValueError(answer["error"])
@@ -269,6 +385,9 @@ def _detection(site: dict[str, Any]) -> Detection:
             TestSuite(t["id"], t["name"], t["kind"], t["command"], t["setupCommand"]) for t in site["tests"]
         ),
         env=tuple(EnvVariable(v["name"], v["hasExample"], v["file"]) for v in site["env"]),
+        services=tuple(Service(**s) for s in site["services"]),
+        redirects=tuple(Redirect(r["from"], r["to"], r["status"], r["force"]) for r in site["redirects"]),
+        headers=tuple(HeaderRule(**h) for h in site["headers"]),
         sources={_snake(name): file for name, file in site["sources"].items()},
     )
 
@@ -277,17 +396,22 @@ def _snake(name: str) -> str:
     return "".join(f"_{c.lower()}" if c.isupper() else c for c in name)
 
 
-_SKIPPED = {"node_modules", ".git", ".venv", "venv", "target", ".next", ".cache"}
+_SKIPPED = frozenset({"node_modules", ".git", ".venv", "venv", "target", ".next", ".cache"})
 _MAX_PATHS = 100_000
 
 
-def _read(folder: str | os.PathLike[str], root: str | None) -> tuple[dict[str, str], list[str]]:
-    """Every path of a folder, and the contents of the files that matter."""
+def _project(folder: str | os.PathLike[str], root: str | None) -> tuple[dict[str, str], list[str]]:
+    """Every path of a project, and the contents of the files that matter."""
+    paths = _list(folder, _SKIPPED)
+    return _read(folder, files_to_read(paths, root=root)), paths
+
+
+def _list(folder: str | os.PathLike[str], skipped: frozenset[str]) -> list[str]:
     top = os.fspath(folder)
     os.listdir(top)  # The top must be readable, a folder inside may not be.
     paths: list[str] = []
     for parent, folders, names in os.walk(top):
-        folders[:] = [f for f in folders if f not in _SKIPPED]
+        folders[:] = [f for f in folders if f not in skipped]
         for name in names:
             path = os.path.join(parent, name)
             if not os.path.islink(path):
@@ -295,12 +419,16 @@ def _read(folder: str | os.PathLike[str], root: str | None) -> tuple[dict[str, s
         if len(paths) > _MAX_PATHS:
             break
     # A name that is not text cannot be a file that matters.
-    paths = [p for p in paths if p.isprintable()]
+    return [p for p in paths if p.isprintable()]
+
+
+def _read(folder: str | os.PathLike[str], requests: list[FileRequest]) -> dict[str, str]:
+    top = os.fspath(folder)
     files: dict[str, str] = {}
-    for wanted in files_to_read(paths, root=root):
+    for wanted in requests:
         try:
             with open(os.path.join(top, wanted.path), "rb") as file:
                 files[wanted.path] = file.read(wanted.max_bytes).decode("utf-8", "replace")
         except OSError:
             continue
-    return files, paths
+    return files

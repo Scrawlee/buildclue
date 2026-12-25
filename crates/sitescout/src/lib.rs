@@ -21,6 +21,7 @@
 //! [`Tree::from_paths`], ask [`Tree::files_to_read`] which contents matter,
 //! [`Tree::insert`] them, then call [`detect`].
 
+mod check;
 mod detect;
 mod env;
 mod generators;
@@ -30,13 +31,17 @@ mod model;
 mod node;
 mod path;
 mod rank;
+mod rules;
+mod services;
 mod shell;
 mod text;
 mod tree;
+mod yaml;
 
+pub use check::{Build, CheckOptions, Problem, ProblemCode, Severity, check};
 pub use detect::{detect, detect_all};
 pub use model::{
-    Confidence, Detection, Dev, EnvVariable, Fix, Framework, Options, PackageManager,
-    PackageManagerName, TestKind, TestSuite, Tool, Warning, WarningCode,
+    Confidence, Detection, Dev, EnvVariable, Fix, Framework, HeaderRule, Options, PackageManager,
+    PackageManagerName, Redirect, Service, TestKind, TestSuite, Tool, Warning, WarningCode,
 };
 pub use tree::{FileRequest, Tree};

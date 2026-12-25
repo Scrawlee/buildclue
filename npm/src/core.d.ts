@@ -42,7 +42,9 @@ export type WarningCode =
 	/** No available Node version suits the project. */
 	| 'node_unavailable'
 	/** The project needs a tool missing from `tools`. */
-	| 'tool_unavailable';
+	| 'tool_unavailable'
+	/** Redirects or headers of the hosting file have no equivalent elsewhere. */
+	| 'rule_ignored';
 
 export interface Detection {
 	framework: {
@@ -74,6 +76,12 @@ export interface Detection {
 	tests: TestSuite[];
 	/** The environment variables its example file lists. Values are never given. */
 	env: EnvVariable[];
+	/** What runs beside it, from the project's Docker Compose file. */
+	services: Service[];
+	/** Redirects and rewrites, in one syntax whatever the host. The first that fits wins. */
+	redirects: Redirect[];
+	/** Headers to add to the answers, in the same syntax. */
+	headers: HeaderRule[];
 	/** The hosting file (`netlify.toml`...) some values come from. */
 	hostingFile: string | null;
 	/**
@@ -115,12 +123,87 @@ export interface TestSuite {
 	setupCommand: string | null;
 }
 
+/** A database, an API... that the project expects to find running. */
+export interface Service {
+	name: string;
+	/** The Docker image, such as `postgres:18`. `null`: built by the project. */
+	image: string | null;
+	/** The port on the machine, when it has one that is known. */
+	port: number | null;
+	/** Starts it, from `rootDir`. */
+	command: string;
+	/** The Docker Compose file. */
+	file: string;
+}
+
+/** Another answer for some addresses. */
+export interface Redirect {
+	/** `/old/*`, `/blog/:slug`: `*` is the whole end of the address, `:name` one part of it. */
+	from: string;
+	/** `/new/:splat`, where `:splat` is what `*` was, or another site. */
+	to: string;
+	/** 200 shows `to` without changing the address (a rewrite), 3xx sends there. */
+	status: number;
+	/** Even where the site has a file. Otherwise, the file wins. */
+	force: boolean;
+}
+
+/** Headers of the answers for some addresses. */
+export interface HeaderRule {
+	/** `/assets/*`, `/*.js`: `*` is any text, `/` included. */
+	path: string;
+	values: Record<string, string>;
+}
+
 export interface EnvVariable {
 	name: string;
 	/** Without an example value, it has to be filled in. */
 	hasExample: boolean;
 	/** The example file. */
 	file: string;
+}
+
+export interface CheckOptions {
+	/** The path the site will be served under (`/docs/`), when it is not the top of a domain. */
+	basePath?: string;
+	/** Every path of the built folder: a file that is not known is a missing one. */
+	paths?: Iterable<string>;
+}
+
+export type ProblemCode =
+	/** There is no `index.html` at the top. */
+	| 'no_index'
+	/** The pages look for their files under another path than the site's. */
+	| 'wrong_base_path'
+	/** A script, a style, an image... that a page uses is not there. */
+	| 'missing_file'
+	/** The file is there with other capital letters, which count on a web server. */
+	| 'wrong_case'
+	/** A link to a page that is not there. */
+	| 'broken_link'
+	/** The site calls the machine it was built on. */
+	| 'local_address'
+	/** An `https://` page cannot use a file in `http://`. */
+	| 'insecure_file'
+	/** A key or a password that everyone can read. */
+	| 'published_secret'
+	/** A file that is never meant to be public, such as `.env`. */
+	| 'private_file';
+
+/** Something wrong with a site that is about to be published. */
+export interface Problem {
+	code: ProblemCode;
+	/** `error`: visitors see something broken or private. `warning`: it may be meant. */
+	severity: 'error' | 'warning';
+	/** In English, for the person who owns the project. */
+	message: string;
+	/** Where it is, the first time. */
+	file: string | null;
+	line: number | null;
+	/** The address that is wrong, or the start of the secret. */
+	target: string | null;
+	/** How many files have it. */
+	files: number;
 }
 
 /** Contents by path, relative to the top of the project. */
@@ -136,6 +219,8 @@ export interface Detector {
 	detect(files: Files, options?: DetectOptions): Detection | null;
 	detectAll(files: Files, options?: DetectOptions): Detection[];
 	filesToRead(paths: Iterable<string>, options?: Options): FileRequest[];
+	check(files: Files, options?: CheckOptions): Problem[];
+	filesToCheck(paths: Iterable<string>): FileRequest[];
 }
 
 /** For runtimes that only accept compiled modules, such as Cloudflare Workers. */

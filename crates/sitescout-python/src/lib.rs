@@ -19,4 +19,14 @@ mod _core {
     fn files_to_read(py: Python<'_>, input: &str) -> String {
         py.detach(|| sitescout_json::files_to_read(input.as_bytes()))
     }
+
+    #[pyfunction]
+    fn check(py: Python<'_>, input: &str) -> String {
+        py.detach(|| sitescout_json::check(input.as_bytes()))
+    }
+
+    #[pyfunction]
+    fn files_to_check(py: Python<'_>, input: &str) -> String {
+        py.detach(|| sitescout_json::files_to_check(input.as_bytes()))
+    }
 }

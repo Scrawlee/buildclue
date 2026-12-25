@@ -1,18 +1,28 @@
 import { open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { detect, detectAll, filesToRead } from './index.js';
+import { check, detect, detectAll, filesToCheck, filesToRead } from './index.js';
 
-export { detect, detectAll, filesToRead };
+export { check, detect, detectAll, filesToCheck, filesToRead };
 
-export const detectDirectory = async (folder, options) => detect(...(await read(folder, options)));
+export const detectDirectory = async (folder, options) => detect(...(await project(folder, options)));
 export const detectAllInDirectory = async (folder, options) =>
-	detectAll(...(await read(folder, options)));
+	detectAll(...(await project(folder, options)));
+export const checkDirectory = async (folder, options) => {
+	// Everything counts: what is in a built folder is published.
+	const paths = await list(folder, new Set());
+	return check(await read(folder, await filesToCheck(paths)), { ...options, paths });
+};
 
 const SKIPPED = new Set(['node_modules', '.git', '.venv', 'venv', 'target', '.next', '.cache']);
 const MAX_PATHS = 100_000;
 
-/** Every path of a folder, and the contents of the files that matter. */
-async function read(folder, options) {
+/** Every path of a project, and the contents of the files that matter. */
+async function project(folder, options) {
+	const paths = await list(folder, SKIPPED);
+	return [await read(folder, await filesToRead(paths, options)), { ...options, paths }];
+}
+
+async function list(folder, skipped) {
 	const paths = [];
 	const folders = [''];
 	while (folders.length > 0 && paths.length < MAX_PATHS) {
@@ -24,16 +34,20 @@ async function read(folder, options) {
 		});
 		for (const entry of entries) {
 			const path = dir === '' ? entry.name : `${dir}/${entry.name}`;
-			if (entry.isDirectory() && !SKIPPED.has(entry.name)) folders.push(path);
+			if (entry.isDirectory() && !skipped.has(entry.name)) folders.push(path);
 			else if (entry.isFile()) paths.push(path);
 		}
 	}
+	return paths;
+}
+
+async function read(folder, wanted) {
 	const files = new Map();
-	for (const { path, maxBytes } of await filesToRead(paths, options)) {
+	for (const { path, maxBytes } of wanted) {
 		const contents = await start(join(folder, path), maxBytes).catch(() => undefined);
 		if (contents !== undefined) files.set(path, contents);
 	}
-	return [files, { ...options, paths }];
+	return files;
 }
 
 /** The first bytes of a file, as text. */

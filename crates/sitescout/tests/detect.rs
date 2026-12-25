@@ -1361,3 +1361,260 @@ fn github_pages_workflows() {
         assert_eq!(file, None);
     }
 }
+
+#[test]
+fn services_beside_the_site() {
+    let app = r#"{"scripts":{"build":"vite build"},"devDependencies":{"vite":"8"}}"#;
+    let compose = "\
+services:
+  web:
+    build: .
+    ports: ['3000:3000']
+  api:
+    build: { context: ./server }
+    ports:
+      - 127.0.0.1:4000:4000/tcp
+  db:
+    image: postgres:${PG_VERSION:-18}
+    ports: [\"${DB_PORT:-5433}:5432\"]
+    environment:
+      POSTGRES_PASSWORD: hunter2
+  cache:
+    image: redis
+    ports: ['6379']
+  admin:
+    image: adminer
+    profiles: [tools]
+";
+    let d = site(&[("package.json", app), ("docker-compose.yml", compose)]);
+    let found: Vec<_> = d
+        .services
+        .iter()
+        .map(|s| (s.name.as_str(), s.image.as_deref(), s.port))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("api", None, Some(4000)),
+            ("cache", Some("redis"), None),
+            ("db", Some("postgres:18"), Some(5433)),
+        ]
+    );
+    assert_eq!(d.services[2].command, "docker compose up -d db");
+    assert!(!serde_json::to_string(&d).unwrap().contains("hunter2"));
+
+    // Above the project: `web` is another Dockerfile's, `site` is this one.
+    let compose = "\
+services:
+  site: { build: ./site }
+  back: { build: { context: ., dockerfile: back/Dockerfile } }
+";
+    let d = site(&[
+        ("site/package.json", app),
+        ("back/main.py", ""),
+        ("compose.yaml", compose),
+    ]);
+    let commands: Vec<&str> = d.services.iter().map(|s| s.command.as_str()).collect();
+    assert_eq!(commands, ["docker compose -f ../compose.yaml up -d back"]);
+}
+
+fn rules(files: &[(&str, &str)]) -> (Vec<String>, Vec<String>, bool) {
+    let mut files = files.to_vec();
+    files.push((
+        "package.json",
+        r#"{"scripts":{"build":"vite build"},"devDependencies":{"vite":"8"}}"#,
+    ));
+    let d = site(&files);
+    let force = |f: bool| if f { "!" } else { "" };
+    let redirects = d.redirects.iter();
+    let headers = d.headers.iter();
+    (
+        redirects
+            .map(|r| format!("{} {} {}{}", r.from, r.to, r.status, force(r.force)))
+            .collect(),
+        headers
+            .map(|h| {
+                let values = h.values.iter().map(|(n, v)| format!("{n}: {v}"));
+                format!("{} {}", h.path, values.collect::<Vec<_>>().join(" | "))
+            })
+            .collect(),
+        codes(&d).contains(&WarningCode::RuleIgnored),
+    )
+}
+
+#[test]
+fn rules_of_netlify_and_cloudflare() {
+    let redirects = "\
+# Old blog
+/blog/*  /news/:splat          # moved
+/old     /new            302!
+/fr/*    /fr/:splat      301   Country=fr
+/shop    id=:id  /p/:id  301
+/fn/*    /.netlify/functions/:splat 200
+/*       /index.html     200
+";
+    let headers = "\
+/assets/*
+  Cache-Control: public
+  cache: a:b
+/*
+  X-Robots-Tag: noindex
+  X-Robots-Tag: nofollow
+/private/*
+  Basic-Auth: laura:hunter2
+";
+    let toml = r#"
+[[redirects]]
+  from = "/api/*"
+  to = "https://api.example.com/:splat"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/x"
+  to = "/y"
+  conditions = { Language = ["fr"] }
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Content-Security-Policy = """
+      default-src 'self';
+      img-src *"""
+"#;
+    let (found, said, ignored) = rules(&[
+        ("public/_redirects", redirects),
+        ("public/_headers", headers),
+        ("netlify.toml", toml),
+    ]);
+    assert_eq!(
+        found,
+        [
+            "/blog/* /news/:splat 301",
+            "/old /new 302!",
+            "/* /index.html 200",
+            "/api/* https://api.example.com/:splat 200!",
+        ]
+    );
+    assert_eq!(
+        said,
+        [
+            "/assets/* Cache-Control: public | cache: a:b",
+            "/* X-Robots-Tag: noindex, nofollow",
+            "/*.js Content-Security-Policy: default-src 'self'; img-src *",
+        ]
+    );
+    assert!(ignored);
+
+    let wrangler =
+        r#"{ "assets": { "directory": "dist", "not_found_handling": "single-page-application" } }"#;
+    let (found, _, ignored) =
+        rules(&[("wrangler.jsonc", wrangler), ("public/_redirects", "/a /b")]);
+    assert_eq!(found, ["/a /b 301!", "/* /index.html 200"]);
+    assert!(!ignored);
+}
+
+#[test]
+fn rules_of_vercel() {
+    let vercel = r#"{
+        "redirects": [
+            { "source": "/blog/:slug", "destination": "/news/:slug", "permanent": false },
+            { "source": "/docs/:path*", "destination": "https://docs.example.com:8080/:path*" },
+            { "source": "/(fr|en)/about", "destination": "/$1/team", "statusCode": 301 },
+            { "source": "/u/:id(\\d+)", "destination": "/user/:id" },
+            { "source": "/me", "destination": "/login", "missing": [{ "type": "cookie", "key": "s" }] }
+        ],
+        "rewrites": [
+            { "source": "/((?!api/).*)", "destination": "/index.html" },
+            { "source": "/(.*)", "destination": "/index.html" }
+        ],
+        "headers": [
+            { "source": "/(.*)\\.(js|css)", "headers": [{ "key": "Cache-Control", "value": "immutable" }] }
+        ]
+    }"#;
+    let (found, said, ignored) = rules(&[("vercel.json", vercel)]);
+    assert_eq!(
+        found,
+        [
+            "/blog/:slug /news/:slug 307!",
+            "/docs/* https://docs.example.com:8080/:splat 308!",
+            "/fr/about /fr/team 301!",
+            "/en/about /en/team 301!",
+            "/* /index.html 200",
+        ]
+    );
+    assert_eq!(
+        said,
+        [
+            "/*.js Cache-Control: immutable",
+            "/*.css Cache-Control: immutable"
+        ]
+    );
+    assert!(ignored);
+}
+
+#[test]
+fn rules_of_firebase() {
+    let firebase = r#"{ "hosting": {
+        "public": "dist",
+        "redirects": [
+            { "source": "/foo{,/**}", "destination": "/bar", "type": 302 },
+            { "source": "/old/:rest*", "destination": "/new/:rest", "type": 301 },
+            { "regex": "/a(b)?", "destination": "/c", "type": 301 }
+        ],
+        "rewrites": [
+            { "source": "/api/**", "function": "api" },
+            { "source": "**", "destination": "/index.html" }
+        ],
+        "headers": [
+            { "source": "**/*.@(jpg|png)", "headers": [{ "key": "Cache-Control", "value": "max-age=7200" }] }
+        ]
+    } }"#;
+    let (found, said, ignored) = rules(&[("firebase.json", firebase)]);
+    assert_eq!(
+        found,
+        [
+            "/foo /bar 302!",
+            "/foo/* /bar 302!",
+            "/old/* /new/:splat 301!",
+            "/* /index.html 200",
+        ]
+    );
+    assert_eq!(
+        said,
+        [
+            "/*.jpg Cache-Control: max-age=7200",
+            "/*.png Cache-Control: max-age=7200"
+        ]
+    );
+    assert!(ignored);
+}
+
+#[test]
+fn broken_rules_end() {
+    for source in [
+        "/:",
+        "/(",
+        "/((",
+        "/:a(",
+        "/a)",
+        "/\\\\",
+        "{",
+        "{,",
+        "@(",
+        "/{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}",
+        "é/:é",
+        "/$",
+        "/:a:b*",
+    ] {
+        for to in ["/", "/:", "/$", "/$1", "/:é", ":"] {
+            let rule = format!(r#"[{{ "source": "{source}", "destination": "{to}" }}]"#);
+            let vercel = format!(r#"{{ "redirects": {rule}, "rewrites": {rule} }}"#);
+            let firebase = format!(r#"{{ "hosting": {{ "redirects": {rule} }} }}"#);
+            rules(&[("vercel.json", &vercel)]);
+            rules(&[("firebase.json", &firebase)]);
+        }
+    }
+    rules(&[
+        ("_redirects", "/\n/ /\n/a /b c\n é"),
+        ("_headers", " a\n/\n :\n"),
+    ]);
+}

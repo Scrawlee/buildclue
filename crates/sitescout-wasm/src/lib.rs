@@ -46,6 +46,22 @@ pub unsafe extern "C" fn files_to_read(ptr: *mut u8, len: usize) -> u64 {
 
 /// # Safety
 /// `ptr` and `len` come from `alloc`, and are not used again.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn check(ptr: *mut u8, len: usize) -> u64 {
+    // SAFETY: passed on from the caller.
+    unsafe { answer(ptr, len, sitescout_json::check) }
+}
+
+/// # Safety
+/// `ptr` and `len` come from `alloc`, and are not used again.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn files_to_check(ptr: *mut u8, len: usize) -> u64 {
+    // SAFETY: passed on from the caller.
+    unsafe { answer(ptr, len, sitescout_json::files_to_check) }
+}
+
+/// # Safety
+/// `ptr` and `len` come from `alloc`, and are not used again.
 unsafe fn answer(ptr: *mut u8, len: usize, run: fn(&[u8]) -> String) -> u64 {
     // SAFETY: `alloc` made this boxed slice, and the caller gives it up.
     let input = unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)) };

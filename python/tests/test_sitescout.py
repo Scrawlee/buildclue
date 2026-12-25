@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,9 @@ import sitescout
 from sitescout.__main__ import _json
 
 VITE = json.dumps({"scripts": {"build": "vite build"}, "devDependencies": {"vite": "^8.0.0"}})
-CASES = json.loads((Path(__file__).parents[2] / "fixtures/cases.json").read_text("utf-8"))
+FIXTURES = Path(__file__).parents[2] / "fixtures"
+CASES = json.loads((FIXTURES / "cases.json").read_text("utf-8"))
+CHECKS = json.loads((FIXTURES / "checks.json").read_text("utf-8"))
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])
@@ -19,6 +22,12 @@ def test_answers_shared_by_every_language(case):
     found = sitescout.detect_all(case["files"], paths=case["paths"], **options)
     assert [json.loads(json.dumps(_json(site))) for site in found] == case["expected"]
     assert sitescout.detect(case["files"], paths=case["paths"], **options) == (found or [None])[0]
+
+
+@pytest.mark.parametrize("case", CHECKS, ids=lambda c: c["name"])
+def test_problems_shared_by_every_language(case):
+    found = sitescout.check(case["files"], paths=case["paths"], base_path=case["options"].get("basePath"))
+    assert [asdict(p) for p in found] == case["expected"]
 
 
 def test_typed_result():
@@ -55,6 +64,18 @@ def test_directory(project):
     assert sitescout.detect_all_in_directory(project) == [site]
     with pytest.raises(FileNotFoundError):
         sitescout.detect_directory(project / "missing")
+
+
+def test_built_site(tmp_path):
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules/a.js").write_text("")
+    (tmp_path / "index.html").write_text('<script src="node_modules/a.js"></script><img src=b.png>')
+    assert [(p.code, p.target) for p in sitescout.check_directory(tmp_path)] == [("missing_file", "b.png")]
+    command = [sys.executable, "-m", "sitescout", "check", str(tmp_path)]
+    done = subprocess.run(command, capture_output=True, text=True)
+    assert done.returncode == 1
+    assert done.stdout.startswith("error    b.png is used but is not in the site.\n         index.html:1\n")
+    assert done.stdout.endswith("1 error, 0 warnings\n")
 
 
 def test_threads(project):

@@ -6,7 +6,14 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createDetector } from 'sitescout/core';
-import { detect, detectAll, detectDirectory, filesToRead } from 'sitescout/node';
+import {
+	check,
+	checkDirectory,
+	detect,
+	detectAll,
+	detectDirectory,
+	filesToRead,
+} from 'sitescout/node';
 
 const vite = JSON.stringify({
 	scripts: { build: 'vite build' },
@@ -36,9 +43,11 @@ test('from contents, as an object or a Map', async () => {
 });
 
 test('the answers shared by every language', async () => {
-	const cases = JSON.parse(readFileSync(new URL('../../fixtures/cases.json', import.meta.url)));
-	for (const { name, files, paths, options, expected } of cases) {
-		assert.deepEqual(await detectAll(files, { ...options, paths }), expected, name);
+	for (const [file, run] of [['cases', detectAll], ['checks', check]]) {
+		const url = new URL(`../../fixtures/${file}.json`, import.meta.url);
+		for (const { name, files, paths, options, expected } of JSON.parse(readFileSync(url))) {
+			assert.deepEqual(await run(files, { ...options, paths }), expected, name);
+		}
 	}
 });
 
@@ -63,6 +72,18 @@ test('from a folder of the disk', async () => {
 	assert.equal(site.installCommand, 'npm ci');
 	assert.equal(site.outputDir, 'dïst');
 	await assert.rejects(detectDirectory(join(folder, 'missing')), { code: 'ENOENT' });
+});
+
+test('a built site', async () => {
+	const built = join(folder, 'built');
+	mkdirSync(join(built, 'node_modules'), { recursive: true });
+	writeFileSync(join(built, 'index.html'), '<script src="node_modules/a.js"></script><img src=b.png>');
+	writeFileSync(join(built, 'node_modules/a.js'), '');
+	const problems = await checkDirectory(built);
+	assert.deepEqual(problems.map((p) => [p.code, p.target]), [['missing_file', 'b.png']]);
+	const { status, stdout } = spawnSync(process.execPath, [cli, 'check', built]);
+	assert.equal(status, 1);
+	assert.match(String(stdout), /^error {4}b\.png is used .*\n {9}index\.html:1\n.*1 error, 0 warnings\n$/);
 });
 
 test('from a compiled module', async () => {

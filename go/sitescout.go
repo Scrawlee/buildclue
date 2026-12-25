@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -57,6 +58,8 @@ const (
 	NodeUnavailable WarningCode = "node_unavailable"
 	// ToolUnavailable: the project needs a tool missing from Options.Tools.
 	ToolUnavailable WarningCode = "tool_unavailable"
+	// RuleIgnored: redirects or headers of the hosting file have no equivalent elsewhere.
+	RuleIgnored WarningCode = "rule_ignored"
 )
 
 // Confidence is how sure a [Detection] is.
@@ -109,6 +112,13 @@ type Detection struct {
 	Tests []TestSuite `json:"tests"`
 	// Env are the environment variables its example file lists. Values are never given.
 	Env []EnvVariable `json:"env"`
+	// Services run beside it, from the project's Docker Compose file.
+	Services []Service `json:"services"`
+	// Redirects are the redirects and rewrites, in one syntax whatever the
+	// host. The first that fits an address wins.
+	Redirects []Redirect `json:"redirects"`
+	// Headers are to be added to the answers, in the same syntax.
+	Headers []HeaderRule `json:"headers"`
 	// HostingFile is the file (netlify.toml...) some values come from, if any.
 	HostingFile string `json:"hostingFile"`
 	// Sources are the files the values were read in, by their JSON names:
@@ -184,6 +194,39 @@ type TestSuite struct {
 	SetupCommand string `json:"setupCommand"`
 }
 
+// A Service is a database, an API... that the project expects to find running.
+type Service struct {
+	Name string `json:"name"`
+	// Image is the Docker image, such as "postgres:18". Empty: built by the project.
+	Image string `json:"image"`
+	// Port is the one on the machine, or 0 when it has none that is known.
+	Port int `json:"port"`
+	// Command starts it, from RootDir.
+	Command string `json:"command"`
+	// File is the Docker Compose file.
+	File string `json:"file"`
+}
+
+// A Redirect is another answer for some addresses.
+type Redirect struct {
+	// From is "/old/*" or "/blog/:slug": "*" is the whole end of the address,
+	// "/" included, and ":name" one part of it.
+	From string `json:"from"`
+	// To is "/new/:splat", where ":splat" is what "*" was, or another site.
+	To string `json:"to"`
+	// Status 200 shows To without changing the address (a rewrite), 3xx sends there.
+	Status int `json:"status"`
+	// Force: even where the site has a file. Otherwise, the file wins.
+	Force bool `json:"force"`
+}
+
+// A HeaderRule is the headers of the answers for some addresses.
+type HeaderRule struct {
+	// Path is "/assets/*" or "/*.js": "*" is any text, "/" included.
+	Path   string            `json:"path"`
+	Values map[string]string `json:"values"`
+}
+
 // An EnvVariable is an environment variable the project expects.
 type EnvVariable struct {
 	Name string `json:"name"`
@@ -204,7 +247,7 @@ type FileRequest struct {
 // by path, relative to the top of the project; paths are every other path known.
 func Detect(files map[string]string, paths []string, options Options) (*Detection, error) {
 	var site *Detection
-	if err := call("detect", files, paths, options, &site); err != nil {
+	if err := call("detect", files, paths, options.given(), &site); err != nil {
 		return nil, err
 	}
 	if site == nil {
@@ -216,14 +259,14 @@ func Detect(files map[string]string, paths []string, options Options) (*Detectio
 // DetectAll returns every site of a repository, the most likely first.
 func DetectAll(files map[string]string, paths []string, options Options) ([]Detection, error) {
 	var sites []Detection
-	err := call("detect_all", files, paths, options, &sites)
+	err := call("detect_all", files, paths, options.given(), &sites)
 	return sites, err
 }
 
 // FilesToRead returns the files [Detect] needs the contents of, among paths.
 func FilesToRead(paths []string, options Options) ([]FileRequest, error) {
 	var files []FileRequest
-	err := call("files_to_read", nil, paths, options, &files)
+	err := call("files_to_read", nil, paths, options.given(), &files)
 	return files, err
 }
 
@@ -252,8 +295,23 @@ func DetectDir(dir string, options Options) (*Detection, error) {
 
 const maxPaths = 100_000
 
+// skipped are folders of dependencies, caches and version control.
+var skipped = []string{"node_modules", ".git", ".venv", "venv", "target", ".next", ".cache"}
+
 // read lists every path, and reads the files that matter.
 func read(fsys fs.FS, options Options) (map[string]string, []string, error) {
+	paths, err := list(fsys, skipped)
+	if err != nil {
+		return nil, nil, err
+	}
+	wanted, err := FilesToRead(paths, options)
+	if err != nil {
+		return nil, nil, err
+	}
+	return contents(fsys, wanted), paths, nil
+}
+
+func list(fsys fs.FS, skipped []string) ([]string, error) {
 	var paths []string
 	err := fs.WalkDir(fsys, ".", func(p string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -264,8 +322,7 @@ func read(fsys fs.FS, options Options) (map[string]string, []string, error) {
 			return nil
 		}
 		if entry.IsDir() {
-			switch path.Base(p) {
-			case "node_modules", ".git", ".venv", "venv", "target", ".next", ".cache":
+			if slices.Contains(skipped, path.Base(p)) {
 				return fs.SkipDir
 			}
 			return nil
@@ -278,20 +335,17 @@ func read(fsys fs.FS, options Options) (map[string]string, []string, error) {
 		}
 		return nil
 	})
-	if err != nil {
-		return nil, nil, err
-	}
-	wanted, err := FilesToRead(paths, options)
-	if err != nil {
-		return nil, nil, err
-	}
+	return paths, err
+}
+
+func contents(fsys fs.FS, wanted []FileRequest) map[string]string {
 	files := make(map[string]string, len(wanted))
 	for _, w := range wanted {
 		if contents, err := start(fsys, w); err == nil {
 			files[w.Path] = contents
 		}
 	}
-	return files, paths, nil
+	return files
 }
 
 // start reads the first bytes of a file.

@@ -30,6 +30,8 @@ export async function createDetector(module) {
 	return {
 		detect: (files, options) => call('detect', input(files, options)),
 		detectAll: (files, options) => call('detect_all', input(files, options)),
+		check: (files, options) => call('check', input(files, options)),
+		filesToCheck: (paths) => call('files_to_check', input({}, { paths })),
 		filesToRead: (paths, options) => call('files_to_read', input({}, { ...options, paths })),
 	};
 }
